@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "927645825739",
+    "firebase_url": "https://the-wash-18cdb-default-rtdb.firebaseio.com",
+    "project_id": "the-wash-18cdb",
+    "storage_bucket": "the-wash-18cdb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:927645825739:android:89ab311fcf158828b1394e",
+        "android_client_info": {
+          "package_name": "com.thewash.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "927645825739-i2rin7dli8gjk86irv44el5b1de7al2b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thewash.app",
+            "certificate_hash": "edeb91db83e750fffa68f88a7a8f21e38926f4ee"
+          }
+        },
+        {
+          "client_id": "927645825739-vkla09rvn1igjig2fghm69vl8racme7t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAdaxiQbj67fMaReErRH0nCgl1AV87l6gU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "927645825739-vkla09rvn1igjig2fghm69vl8racme7t.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "927645825739-17jknfvve0vb026vb9057vch51sh7ch4.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.thewash.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
