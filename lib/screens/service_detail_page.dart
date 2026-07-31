@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:flutter/services.dart';
+import '../widgets/reviews/review_section.dart';
+import '../widgets/review_bottom_sheet.dart';
 import 'booking_bottom_sheet.dart';
 import 'booking_screen.dart';
 
@@ -103,6 +105,78 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
         ),
       ),
     );
+  }
+
+  Future<void> _writeReview() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) return;
+
+    /// Get all completed bookings for this service
+    final bookingSnap = await FirebaseFirestore.instance
+        .collection("bookings")
+        .where("userId", isEqualTo: user.uid)
+        .where("serviceId", isEqualTo: widget.serviceId)
+        .where("status", isEqualTo: "completed")
+        .orderBy("bookingDate", descending: true)
+        .get();
+
+    debugPrint("Completed bookings = ${bookingSnap.docs.length}");
+
+    if (bookingSnap.docs.isEmpty) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Complete this service once before writing a review.",
+          ),
+        ),
+      );
+      return;
+    }
+
+    /// Find the newest booking that hasn't been reviewed yet
+    for (final bookingDoc in bookingSnap.docs) {
+      final bookingData = bookingDoc.data();
+
+      if ((bookingData["isReviewed"] ?? false) == false) {
+        ReviewBottomSheet.show(
+          context,
+          bookingId: bookingDoc.id,
+          bookingData: bookingData,
+          agentId: bookingData["agentId"],
+        );
+        return;
+      }
+    }
+
+    /// Every completed booking already has a review.
+    /// Open the latest review in edit mode.
+    final latestBooking = bookingSnap.docs.first;
+    final latestBookingData = latestBooking.data();
+
+    final latestReview = await FirebaseFirestore.instance
+        .collection("reviews")
+        .where("bookingId", isEqualTo: latestBooking.id)
+        .where("userId", isEqualTo: user.uid)
+        .limit(1)
+        .get();
+
+    if (!mounted) return;
+
+    if (latestReview.docs.isNotEmpty) {
+      final review = latestReview.docs.first;
+
+      ReviewBottomSheet.show(
+        context,
+        bookingId: latestBooking.id,
+        bookingData: latestBookingData,
+        agentId: latestBookingData["agentId"],
+        reviewId: review.id,
+        existingReview: review.data(),
+      );
+    }
   }
 
   Future<void> _validateAndOpenBooking() async {
@@ -693,9 +767,9 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                                 0)}",
                             key: ValueKey(calculateTotalPrice()),
                             style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black87,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF101010),
                             ),
                           ),
                         ),
@@ -713,8 +787,9 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                                     ? "View less"
                                     : "View more",
                                 style: const TextStyle(
-                                  color: Color(0xFFFF8A00),
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                  color: const Color(0xFFFF8A00),
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                               Icon(
@@ -739,11 +814,12 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: getTotalCategoryCount() == 0
-                            ? Colors.grey
+                            ? Colors.grey.shade300
                             : const Color(0xFFFF8A00),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
                         ),
+                        elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 40),
                       ),
                       onPressed: getTotalCategoryCount() == 0
@@ -753,8 +829,9 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                         "Book Now",
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w600,
                           color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ),
@@ -1210,43 +1287,74 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                       const SizedBox(height: 20),
 
                       if (selectedPackageData?["durationMinutes"] != null) ...[
-                        // 🕒 DURATION BADGE
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Theme
-                                .of(context)
-                                .primaryColor
-                                .withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.access_time_rounded,
-                                // Modern rounded icon
-                                size: 16,
-                                color: Theme
-                                    .of(context)
-                                    .primaryColor,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                widget.serviceId == "pick&drop_laundry"
-                                    ? "Duration: ${selectedPackageData!["durationMinutes"]} hours"
-                                    : "Duration: ${selectedPackageData!["durationMinutes"]} mins",
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Theme
-                                      .of(context)
-                                      .primaryColor,
+                        Builder(
+                          builder: (context) {
+                            final totalMinutes = int.tryParse(
+                                selectedPackageData!["durationMinutes"]
+                                    .toString()) ??
+                                0;
+                            final hours = totalMinutes ~/ 60;
+                            final minutes = totalMinutes % 60;
+
+                            // Construct formatted time string (e.g., "1 hours 30 mins" or "45 minutes")
+                            String durationString = "";
+                            if (hours > 0 && minutes > 0) {
+                              durationString = "$hours hours $minutes mins";
+                            } else if (hours > 0) {
+                              durationString =
+                              "$hours ${hours == 1 ? 'hour' : 'hours'}";
+                            } else {
+                              durationString = "$minutes minutes";
+                            }
+
+                            return Align(
+                              alignment: Alignment.centerLeft,
+                              // Aligns pill to the left; change to center if needed
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(
+                                    vertical: 8.0),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 20, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF424242),
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  // 👈 Shrinks Row width to content only
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      child: const Icon(
+                                        Icons.timer,
+                                        size: 18,
+                                        color: Color(0xFFFF8A00),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Text(
+                                      "Duration:",
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.white,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      durationString,
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       ],
 
@@ -1268,12 +1376,12 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                         // Encapsulating features in a subtle, clean card
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[50], // Very soft background
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.grey[200]!),
-                          ),
+                          // padding: const EdgeInsets.all(16),
+                          // decoration: BoxDecoration(
+                          //   color: Colors.grey[50], // Very soft background
+                          //   borderRadius: BorderRadius.circular(16),
+                          //   border: Border.all(color: Colors.grey[200]!),
+                          // ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -1293,9 +1401,8 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                                         padding: EdgeInsets.only(top: 2),
                                         child: Icon(
                                           Icons.check_circle_rounded,
-                                          size: 18,
-                                          color: Color(
-                                              0xFF10B981), // Modern Emerald Green for positive confirmation
+                                          size: 20,
+                                          color: Color(0xFF16A34A),
                                         ),
                                       ),
                                       const SizedBox(width: 12),
@@ -1320,7 +1427,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                         ),
                       ],
 
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
 
                       FutureBuilder<QuerySnapshot>(
                         future: FirebaseFirestore.instance
@@ -2120,8 +2227,8 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                                                     style: const TextStyle(
                                                       fontSize: 16,
                                                       fontWeight: FontWeight
-                                                          .w600,
-                                                      color: Color(0xFFFF8A00),
+                                                          .w500,
+                                                      color: Color(0xFF101010),
                                                     ),
                                                   ),
 
@@ -2280,7 +2387,42 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                         ),
                       ],
 
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 20),
+
+                      /// dashed divider
+                      SizedBox(
+                        width: double.infinity,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            return Row(
+                              children: List.generate(
+                                (constraints.constrainWidth() / 6)
+                                    .floor(),
+                                    (index) =>
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets
+                                            .symmetric(horizontal: 2),
+                                        child: Divider(
+                                          thickness: 1,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      ReviewSection(
+                        serviceId: widget.serviceId,
+                        onWriteReview: _writeReview,
+                      ),
+
+                      const SizedBox(height: 30),
                     ],
                   ),
                 ),

@@ -63,9 +63,10 @@ class _AddressListScreenState extends State<AddressListScreen> {
         title: Text(
           widget.isSelectionMode ? "Select Address" : "Saved Addresses",
           style: const TextStyle(
-            color: Color(0xFF2D2D2D),
             fontSize: 18,
             fontWeight: FontWeight.w600,
+            color: Color(0xFF1F2937),
+            letterSpacing: -0.4,
           ),
         ),
         iconTheme: const IconThemeData(color: Colors.black),

@@ -45,8 +45,10 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> {
         title: const Text(
           "Offers & Promo Codes",
           style: TextStyle(
-            fontWeight: FontWeight.w700,
             fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1F2937),
+            letterSpacing: -0.4,
           ),
         ),
       ),

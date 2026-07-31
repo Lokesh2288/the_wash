@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:the_wash/screens/map_address_picker.dart';
 
-class UnsupportedLocationScreen extends StatelessWidget {
-  final VoidCallback onRetry;
+class UnsupportedLocationScreen extends StatefulWidget {
+  final Future<void> Function() onRetry;
 
   const UnsupportedLocationScreen({
     super.key,
@@ -10,80 +10,92 @@ class UnsupportedLocationScreen extends StatelessWidget {
   });
 
   @override
+  State<UnsupportedLocationScreen> createState() =>
+      _UnsupportedLocationScreenState();
+}
+
+// Fixed: The class name now matches the createState call above exactly
+class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen> {
+  bool _isLoading = false;
+
+  Future<void> _handleRetry() async {
+    if (_isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await widget.onRetry();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB), // Modern off-white background
+      backgroundColor: const Color(0xFFFFFFFF),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Spacer(),
 
-              // Modernized Icon Container
               Container(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(28),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF3E0), // Soft orange tint
-                  shape: BoxShape.circle,
+                  color: const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(24),
                 ),
                 child: const Icon(
-                  Icons.location_off_rounded,
-                  size: 64,
-                  color: Color(0xFFFF5E00),
+                  Icons.location_off_outlined,
+                  size: 56,
+                  color: Color(0xFF111827),
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 40),
 
-              // Headline
               const Text(
-                "Service Not Available",
+                "Service Unavailable",
                 style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1A1A1A),
-                  letterSpacing: -0.5,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF111827),
+                  letterSpacing: -0.6,
                 ),
               ),
               const SizedBox(height: 12),
 
-              // Subtitle
-              const Text(
-                "We aren't operating in your area just yet. Try selecting a different location on the map.",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Color(0xFF666666),
-                  height: 1.5,
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.0),
+                child: Text(
+                  "We don't support your current location just yet. Pin your exact address on the map to check if we can reach you.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Color(0xFF6B7280),
+                    height: 1.5,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ),
 
               const Spacer(),
 
-              // Primary Action: Select Location (Gradient)
-              Container(
+              SizedBox(
                 width: double.infinity,
                 height: 54,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFFFF8A00),
-                      Color(0xFFFF5E00),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  // Modern less-rounded geometry
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFFF5E00).withOpacity(0.2),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
                 child: ElevatedButton.icon(
-                  onPressed: () {
+                  onPressed: _isLoading
+                      ? null
+                      : () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -92,48 +104,68 @@ class UnsupportedLocationScreen extends StatelessWidget {
                     );
                   },
                   icon: const Icon(
-                      Icons.map_outlined, color: Colors.white, size: 20),
+                      Icons.map_rounded, color: Colors.white, size: 20),
                   label: const Text(
                     "Select Location on Map",
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    surfaceTintColor: Colors.transparent,
+                    backgroundColor: const Color(0xFF111827),
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 12),
 
-              // Secondary Action: Retry (Clean text button style)
               SizedBox(
                 width: double.infinity,
                 height: 54,
-                child: TextButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(
-                      Icons.refresh_rounded, color: Color(0xFFFF5E00),
-                      size: 20),
-                  label: const Text(
-                    "Try Checking Location Again",
-                    style: TextStyle(
-                      color: Color(0xFFFF5E00),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: TextButton.styleFrom(
+                child: OutlinedButton(
+                  onPressed: _isLoading ? null : _handleRetry,
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(
+                        color: Color(0xFFE5E7EB), width: 1.5),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                    backgroundColor: _isLoading
+                        ? const Color(0xFFF9FAFB)
+                        : Colors.transparent,
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFF111827)),
+                    ),
+                  )
+                      : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.my_location_rounded, color: Color(0xFF111827),
+                          size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        "Try Checking Location Again",
+                        style: TextStyle(
+                          color: Color(0xFF111827),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

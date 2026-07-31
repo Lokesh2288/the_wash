@@ -43,29 +43,40 @@ class InternetService {
 
     _subscription =
         _connectivity.onConnectivityChanged.listen((_) async {
+          // Ignore changes while app is not active
+          if (WidgetsBinding.instance.lifecycleState !=
+              AppLifecycleState.resumed) {
+            return;
+          }
+
           final hasInternet = await checkInternet();
 
           if (!hasInternet) {
-            _showNoInternetDialog(context);
+            // Wait a moment to avoid false positives
+            await Future.delayed(const Duration(seconds: 2));
+
+            if (!(await checkInternet())) {
+              _showNoInternetDialog(context);
+            }
           } else {
             _hideDialog(context);
           }
         });
 
     /// extra check every 5 sec
-    _timer?.cancel();
-    _timer = Timer.periodic(
-      const Duration(seconds: 5),
-          (_) async {
-        final hasInternet = await checkInternet();
-
-        if (!hasInternet) {
-          _showNoInternetDialog(context);
-        } else {
-          _hideDialog(context);
-        }
-      },
-    );
+    // _timer?.cancel();
+    // _timer = Timer.periodic(
+    //   const Duration(seconds: 5),
+    //       (_) async {
+    //     final hasInternet = await checkInternet();
+    //
+    //     if (!hasInternet) {
+    //       _showNoInternetDialog(context);
+    //     } else {
+    //       _hideDialog(context);
+    //     }
+    //   },
+    // );
   }
 
   Future<bool> _hasRealInternet() async {

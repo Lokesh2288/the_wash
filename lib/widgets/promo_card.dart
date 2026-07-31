@@ -20,279 +20,260 @@ class PromoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expiry = promo.expiryDate.toDate();
-    final remaining = promo.usageLimit - promo.usedCount;
+    final now = DateTime.now();
+    final isExpired = expiry.isBefore(now);
     final isPercentage = promo.discountType == "percentage";
 
+    const primaryAccent = Color(0xFFFF8A00);
+    const textDark = Color(0xFF1F2937);
+    const textMuted = Color(0xFF6B7280);
+
+    // Format a punchy subtext string dynamically to hide dense icon grids
+    final discountCapText = isPercentage ? " up to ₹${promo.maxDiscount
+        .toInt()}" : "";
+    final termsSummary = "Valid on orders above ₹${promo.minOrderValue
+        .toInt()}$discountCapText • Valid till ${DateFormat('dd MMM').format(
+        expiry)}";
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade100, width: 1),
+        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
+        // Subtle modern boundary line
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(.03),
-            blurRadius: 15,
-            offset: const Offset(0, 6),
+            color: Colors.black.withOpacity(0.015),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Section: Info & Values
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Discount Badge Container
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF4E6),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        isPercentage
-                            ? "${promo.discountValue.toInt()}%"
-                            : "₹${promo.discountValue.toInt()}",
-                        style: const TextStyle(
-                          color: Color(0xFFFF8A00),
-                          fontWeight: FontWeight.w800,
-                          fontSize: 20,
-                        ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Section: Core Offer Value & Action
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. Brand Accent Icon/Badge (Swiggy/Zomato approach)
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: primaryAccent.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.percent_rounded,
+                        color: primaryAccent,
+                        size: 20,
                       ),
-                      const Text(
-                        "OFF",
-                        style: TextStyle(
-                          color: Color(0xFFFF8A00),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
+                  const SizedBox(width: 12),
 
-                // Title and Code Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8,
-                                vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              promo.code,
-                              style: TextStyle(
-                                color: Colors.grey.shade800,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.5,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                          if (promo.firstBookingOnly) ...[
-                            const SizedBox(width: 8),
+                  // 2. Clear Offer Title Hierarchy
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+
+                        Row(
+                          children: [
+
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
-                                color: Colors.red.shade50,
+                                color: isExpired
+                                    ? const Color(0xFFFEF2F2)
+                                    : const Color(0xFFF3F4F6),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                "NEW USER",
+                                promo.code,
                                 style: TextStyle(
-                                  color: Colors.red.shade700,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 10,
+                                  color: isExpired
+                                      ? const Color(0xFFDC2626)
+                                      : textDark,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
                                 ),
                               ),
                             ),
+
+                            if (promo.firstBookingOnly) ...[
+                              const SizedBox(width: 6),
+
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF2F2),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  "FIRST BOOKING ONLY",
+                                  style: TextStyle(
+                                    color: Color(0xFFDC2626),
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                              ),
+                            ],
+
+                            if (isExpired) ...[
+                              const SizedBox(width: 6),
+
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFDC2626),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  "EXPIRED",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        promo.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                          color: Colors.black87,
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        Text(
+                          promo.title,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w400,
+                            fontSize: 12,
+                            color: textDark,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // 3. Dynamic Modern Call-to-Action (CTA)
+                  if (selectionMode)
+                    TextButton(
+                      onPressed: isExpired ? null : onApply,
+                      style: TextButton.styleFrom(
+                        foregroundColor: primaryAccent,
+                        backgroundColor: primaryAccent.withOpacity(0.08),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Decorative Dashed Ticket Separator
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: List.generate(
-                30,
-                    (index) =>
-                    Expanded(
-                      child: Container(
-                        color: index % 2 == 0 ? Colors.transparent : Colors.grey
-                            .shade200,
-                        height: 1.5,
+                      child: const Text(
+                        "APPLY",
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                        ),
                       ),
+                    )
+                  else
+                    IconButton(
+                      onPressed: isExpired
+                          ? null
+                          : () {
+                        FlutterClipboard.copy(promo.code);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            backgroundColor: textDark,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                            content: Text('Code "${promo.code}" copied!'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(
+                          Icons.copy_rounded, size: 20, color: textMuted),
+                      tooltip: 'Copy Code',
                     ),
+                ],
               ),
             ),
-          ),
 
-          // Bottom Details & Actions Section
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Horizontal Quick Meta Metadata
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _buildMetaRow(Icons.shopping_bag_outlined,
-                        "Min Order: ₹${promo.minOrderValue.toInt()}",
-                        Colors.grey.shade600),
-                    _buildMetaRow(Icons.calendar_today_outlined,
-                        "Valid till: ${DateFormat('dd MMM').format(expiry)}",
-                        Colors.grey.shade600),
-                  ],
+            // 4. Subtle Coupon-Style Separator
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: List.generate(
+                  40,
+                      (index) =>
+                      Expanded(
+                        child: Container(
+                          color: index % 2 == 0
+                              ? Colors.transparent
+                              : const Color(0xFFE5E7EB),
+                          height: 1,
+                        ),
+                      ),
                 ),
+              ),
+            ),
 
-                const SizedBox(height: 12),
-                _buildMetaRow(Icons.verified_user_outlined,
-                    "Max Discount: ₹${promo.maxDiscount.toInt()}",
-                    Colors.green.shade700),
-
-                // Applicable Tags Section
-                if (promo.applicableServices.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: promo.applicableServices.map((e) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade200),
-                        ),
-                        child: Text(
-                          serviceName(e),
-                          style: TextStyle(color: Colors.grey.shade700,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500),
-                        ),
-                      );
-                    }).toList(),
+            // 5. Clean, One-Line Context Footer
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.info_outline_rounded,
+                    size: 13,
+                    color: textMuted,
                   ),
-                ],
-
-                const SizedBox(height: 16),
-
-                // Primary Actions Block
-                Row(
-                  children: [
-                    Text(
-                      "$remaining uses left",
-                      style: TextStyle(
-                        color: Colors.grey.shade500,
-                        fontSize: 12,
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      isExpired
+                          ? "Expired on ${DateFormat("dd MMM yyyy").format(
+                          expiry)}"
+                          : termsSummary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
                         fontWeight: FontWeight.w500,
+                        color: textMuted,
                       ),
                     ),
-                    const Spacer(),
-                    if (selectionMode) ...[
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF8A00),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 24, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        onPressed: onApply,
-                        child: const Text("Apply Coupon",
-                            style: TextStyle(fontWeight: FontWeight.w700)),
-                      ),
-                    ] else
-                      ...[
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFFF8A00),
-                            side: const BorderSide(color: Color(0xFFFF8A00)),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10)),
-                          ),
-                          icon: const Icon(Icons.copy, size: 16),
-                          label: const Text("Copy Code",
-                              style: TextStyle(fontWeight: FontWeight.w700)),
-                          onPressed: () {
-                            FlutterClipboard.copy(promo.code);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10)),
-                                content: Text('Code "${promo
-                                    .code}" copied to clipboard!'),
-                              ),
-                            );
-                          },
-                        ),
-                      ]
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetaRow(IconData icon, String text, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: color),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: TextStyle(
-            color: color,
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
+                  ),
+                ],
+              ),
+            )
+          ],
         ),
-      ],
+      ),
     );
   }
 }

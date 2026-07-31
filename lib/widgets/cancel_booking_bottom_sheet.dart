@@ -36,142 +36,147 @@ class CancelBookingBottomSheet {
               ),
               padding: EdgeInsets.only(
                 top: 12,
-                left: 24,
-                right: 24,
-                bottom:
-                MediaQuery
+                left: 20,
+                right: 20,
+                bottom: MediaQuery
                     .of(context)
                     .viewInsets
-                    .bottom + 24,
+                    .bottom + 20,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
 
-                  /// Drag Handle
+                  /// DRAG HANDLE
                   Center(
                     child: Container(
-                      width: 48,
-                      height: 5,
+                      width: 38,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 20),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius:
-                        BorderRadius.circular(10),
+                        color: const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 20),
-
-                  /// Header
+                  /// HEADER
                   Row(
-                    mainAxisAlignment:
-                    MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        "Cancel Booking",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight:
-                          FontWeight.w600,
-                          color: Colors.black,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text(
+                            "Cancel Booking",
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                              color: const Color(0xFF101010),
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            "Please specify why you want to cancel",
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        icon: const Icon(
-                          Icons.close,
-                          color: Colors.grey,
+                      InkWell(
+                        onTap: () => Navigator.pop(context),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF8FAFC),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            size: 20,
+                            color: Color(0xFF64748B),
+                          ),
                         ),
-                        onPressed: () =>
-                            Navigator.pop(context),
-                        padding: EdgeInsets.zero,
-                        constraints:
-                        const BoxConstraints(),
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 20),
+                  const Divider(
+                      height: 30, thickness: 1, color: Color(0xFFF1F1F5)),
 
-                  /// Reason Title
+                  /// REASON TITLE
                   const Text(
-                    "Reason for cancelling",
+                    "Reason for Cancellation",
                     style: TextStyle(
-                      fontWeight:
-                      FontWeight.w600,
-                      fontSize: 15,
-                      color: Colors.black87,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: Color(0xFF0F172A),
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
 
-                  /// Dropdown
+                  /// DROPDOWN SELECTOR
                   DropdownButtonFormField<String>(
                     value: reason,
                     dropdownColor: Colors.white,
+                    icon: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Color(0xFF64748B),
+                    ),
                     style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.black87,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 1.2,
+                      color: Color(0xFF0F172A),
                     ),
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor:
-                      const Color(0xFFF8F9FA),
-                      contentPadding:
-                      const EdgeInsets.symmetric(
+                      fillColor: const Color(0xFFF8FAFC),
+                      contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 12,
+                        vertical: 14,
                       ),
-                      border: OutlineInputBorder(
-                        borderRadius:
-                        BorderRadius.circular(14),
-                        borderSide:
-                        BorderSide.none,
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: Color(0xFFE2E8F0),
+                        ),
                       ),
-                      focusedBorder:
-                      OutlineInputBorder(
-                        borderRadius:
-                        BorderRadius.circular(14),
-                        borderSide:
-                        const BorderSide(
-                          color:
-                          Color(0xFFFF8A00),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(
+                          color: Color(0xFFFF8A00),
                           width: 1.5,
                         ),
                       ),
                     ),
                     items: const [
                       DropdownMenuItem(
-                        value:
-                        "I booked by accident",
-                        child: Text(
-                            "I booked by accident"),
+                        value: "I booked by accident",
+                        child: Text("I booked by accident"),
                       ),
                       DropdownMenuItem(
-                        value:
-                        "Changed my plans",
-                        child:
-                        Text("Changed my plans"),
+                        value: "Changed my plans",
+                        child: Text("Changed my plans"),
                       ),
                       DropdownMenuItem(
-                        value:
-                        "Booked wrong service",
-                        child: Text(
-                            "Booked wrong service"),
+                        value: "Booked wrong service",
+                        child: Text("Booked wrong service"),
                       ),
                       DropdownMenuItem(
-                        value:
-                        "Not available at home",
-                        child: Text(
-                            "Not available at home"),
+                        value: "Not available at home",
+                        child: Text("Not available at home"),
                       ),
                       DropdownMenuItem(
                         value: "Agent delay",
-                        child:
-                        Text("Agent delay"),
+                        child: Text("Agent delay"),
                       ),
                       DropdownMenuItem(
                         value: "Other",
@@ -179,45 +184,43 @@ class CancelBookingBottomSheet {
                       ),
                     ],
                     onChanged: (value) {
-                      setState(() {
-                        reason = value!;
-                      });
+                      if (value != null) {
+                        setState(() {
+                          reason = value;
+                        });
+                      }
                     },
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
 
-                  /// Info Box
+                  /// INFO / POLICY BOX
                   Container(
-                    padding:
-                    const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color:
-                      const Color(0xFFE8F3FF),
-                      borderRadius:
-                      BorderRadius.circular(
-                          16),
+                      color: const Color(0xFFF0F9FF),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFBAE6FD),
+                      ),
                     ),
                     child: Row(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.info_outline,
-                          color:
-                          Color(0xFF1565C0),
-                          size: 20,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          color: Color(0xFF0284C7),
+                          size: 18,
                         ),
-                        const SizedBox(
-                            width: 12),
+                        SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             "No cancellation fee accrued. You can reschedule your booking without penalty while your booking is pending provider confirmation.",
                             style: TextStyle(
-                              fontSize: 13,
-                              color: Colors
-                                  .blue.shade900,
+                              fontSize: 12,
+                              color: Color(0xFF0369A1),
                               height: 1.4,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -225,42 +228,23 @@ class CancelBookingBottomSheet {
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
 
-                  /// Cancel Button
-                  Container(
+                  /// CONFIRM CANCELLATION BUTTON
+                  SizedBox(
                     width: double.infinity,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      gradient:
-                      const LinearGradient(
-                        colors: [
-                          Color(0xFFFF8A00),
-                          Color(0xFFFF5E00),
-                        ],
-                      ),
-                      borderRadius:
-                      BorderRadius.circular(
-                          30),
-                    ),
+                    height: 52,
                     child: ElevatedButton(
-                      style:
-                      ElevatedButton.styleFrom(
-                        backgroundColor:
-                        Colors.transparent,
-                        shadowColor:
-                        Colors.transparent,
-                        shape:
-                        RoundedRectangleBorder(
-                          borderRadius:
-                          BorderRadius
-                              .circular(
-                              30),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF424242),
+                        // Modern destructive action color
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
                         ),
                       ),
                       onPressed: () async {
-                        Navigator.pop(
-                            sheetContext);
+                        Navigator.pop(sheetContext);
 
                         await onCancel(
                           parentContext,
@@ -272,14 +256,12 @@ class CancelBookingBottomSheet {
                         );
                       },
                       child: const Text(
-                        "Cancel Booking",
+                        "Confirm Cancellation",
                         style: TextStyle(
-                          color:
-                          Colors.white,
                           fontSize: 16,
-                          fontWeight:
-                          FontWeight
-                              .w600,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
                         ),
                       ),
                     ),

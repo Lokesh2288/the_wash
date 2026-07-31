@@ -11,6 +11,7 @@ import 'services/notification_service.dart';
 import 'services/service_area_checker.dart';
 import 'package:the_wash/services/location_helper.dart';
 import 'screens/home_screen.dart';
+import 'screens/app_loading_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/unsupported_location_screen.dart';
 
@@ -223,13 +224,8 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context,) {
     if (_checkingLocation) {
       return MaterialApp(
-        navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
-        home: Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(),
-          ),
-        ),
+        home: const AppLoadingScreen(),
       );
     }
     return MaterialApp(
@@ -340,13 +336,7 @@ class _MyAppState extends State<MyApp> {
               ConnectionState
                   .waiting
           ) {
-            return const Scaffold(
-
-              body: Center(
-                child:
-                CircularProgressIndicator(),
-              ),
-            );
+            return const AppLoadingScreen();
           }
 
           /// LOGGED IN

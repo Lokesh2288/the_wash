@@ -19,6 +19,13 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
 
   final TextEditingController searchController = TextEditingController();
 
+  // Premium Uber-style minimal map configuration
+  final String _mapStyle = '''[
+    {"featureType": "poi","stylers": [{"visibility": "off"}]},
+    {"featureType": "transit","stylers": [{"visibility": "off"}]},
+    {"featureType": "road","elementType": "labels.icon","stylers": [{"visibility": "off"}]}
+  ]''';
+
   Future<void> getAddress(LatLng position) async {
     setState(() => isFetchingAddress = true);
     try {
@@ -52,11 +59,11 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
 
-          /// GOOGLE MAP
+          /// GOOGLE MAP WITH PREMIUM MINIMAL THEME
           GoogleMap(
             initialCameraPosition: CameraPosition(
               target: selectedLocation,
@@ -64,8 +71,8 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
             ),
             myLocationEnabled: true,
             myLocationButtonEnabled: false,
-            // We'll use a custom modern button
             zoomControlsEnabled: false,
+            style: _mapStyle,
             onMapCreated: (controller) {
               mapController = controller;
             },
@@ -81,197 +88,232 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
             },
           ),
 
-          /// CUSTOM CENTER PIN (Animated)
+          /// CUSTOM CENTER PIN (Animated Elastic Float)
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  // Change .bottom to .only(bottom: ...)
-                  margin: EdgeInsets.only(bottom: isMoving ? 20 : 0),
-                  child: Icon(
+                  duration: const Duration(milliseconds: 180),
+                  margin: EdgeInsets.only(bottom: isMoving ? 18 : 0),
+                  child: const Icon(
                     Icons.location_on_rounded,
-                    size: 45,
-                    color: isMoving ? const Color(0xFFFF8A00) : Colors
-                        .redAccent,
+                    size: 44,
+                    color: Color(0xFF111827), // Crisp charcoal minimal pin
                   ),
                 ),
-                // Small shadow under the pin
                 Container(
                   width: 8,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.2),
-                    borderRadius: BorderRadius.all(Radius.elliptical(8, 4)),
+                    color: Colors.black.withOpacity(0.25),
+                    borderRadius: const BorderRadius.all(
+                        Radius.elliptical(8, 4)),
                   ),
                 ),
-                const SizedBox(height: 45), // Offset for pin point
+                const SizedBox(height: 44), // Alignment correction offset
               ],
             ),
           ),
 
-          /// TOP OVERLAY & SEARCH
-          _buildTopSearch(),
+          /// FLOATING TOP SEARCH HEADER (Uber/Tracking Page style)
+          _buildFloatingSearchHeader(),
 
-          /// ADDRESS SELECTION PANEL
-          _buildAddressPanel(),
+          /// EXPANDABLE DRAGGABLE ADDRESS SHEET
+          _buildDraggableAddressSheet(),
         ],
       ),
     );
   }
 
-  Widget _buildTopSearch() {
+  Widget _buildFloatingSearchHeader() {
     return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.black.withOpacity(0.4), Colors.transparent],
+      top: 54,
+      left: 16,
+      right: 16,
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(color: Colors.black12,
+                      blurRadius: 8,
+                      offset: Offset(0, 2))
+                ],
+              ),
+              child: const Icon(
+                  Icons.arrow_back, size: 20, color: Color(0xFF111827)),
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: const BoxDecoration(
-                    color: Colors.white, shape: BoxShape.circle),
-                child: const Icon(
-                    Icons.arrow_back_ios_new, size: 20, color: Colors.black87),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black12,
+                      blurRadius: 10,
+                      offset: Offset(0, 4))
+                ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Material(
-                elevation: 8,
-                shadowColor: Colors.black26,
-                borderRadius: BorderRadius.circular(16),
-                child: GooglePlaceAutoCompleteTextField(
-                  textEditingController: searchController,
-                  googleAPIKey: "AIzaSyCXX6yEB5DySEYUkL3CXjwGTicgO7hB0sY",
-                  // Note: Redacted in response
-                  debounceTime: 400,
-                  countries: const ["in"],
-                  isLatLngRequired: true,
-                  inputDecoration: InputDecoration(
-                    hintText: "Search for locality, area...",
-                    hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
-                    prefixIcon: const Icon(
-                        Icons.search, color: Color(0xFFFF8A00)),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                  ),
-                  getPlaceDetailWithLatLng: (prediction) {
-                    double lat = double.parse(prediction.lat!);
-                    double lng = double.parse(prediction.lng!);
-                    selectedLocation = LatLng(lat, lng);
-                    mapController?.animateCamera(
-                        CameraUpdate.newLatLng(selectedLocation));
-                    getAddress(selectedLocation);
-                  },
-                  itemClick: (prediction) {
-                    searchController.text = prediction.description!;
-                  },
+              child: GooglePlaceAutoCompleteTextField(
+                textEditingController: searchController,
+                googleAPIKey: "AIzaSyCXX6yEB5DySEYUkL3CXjwGTicgO7hB0sY",
+                debounceTime: 400,
+                countries: const ["in"],
+                isLatLngRequired: true,
+                inputDecoration: const InputDecoration(
+                  hintText: "Search for locality, building, street...",
+                  hintStyle: TextStyle(color: Color(0xFF9CA3AF),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400),
+                  prefixIcon: Icon(
+                      Icons.search_rounded, color: Color(0xFF111827), size: 22),
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(vertical: 14),
                 ),
+                getPlaceDetailWithLatLng: (prediction) {
+                  double lat = double.parse(prediction.lat!);
+                  double lng = double.parse(prediction.lng!);
+                  selectedLocation = LatLng(lat, lng);
+                  mapController?.animateCamera(
+                      CameraUpdate.newLatLng(selectedLocation));
+                  getAddress(selectedLocation);
+                },
+                itemClick: (prediction) {
+                  searchController.text = prediction.description!;
+                },
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildAddressPanel() {
-    return Positioned(
-      bottom: 0,
-      left: 0,
-      right: 0,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 30),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.1),
-                blurRadius: 20,
-                offset: const Offset(0, -5)),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2)),
+  Widget _buildDraggableAddressSheet() {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.32,
+      minChildSize: 0.32,
+      maxChildSize: 0.60,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: [
+              BoxShadow(
+                  color: Colors.black12, blurRadius: 20, offset: Offset(0, -2))
+            ],
+          ),
+          child: SingleChildScrollView(
+            controller: scrollController,
+            physics: const ClampingScrollPhysics(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    children: [
+                      const Icon(Icons.location_on, color: Color(0xFF111827),
+                          size: 18),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Confirm Service Address".toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF6B7280),
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (isFetchingAddress) ...[
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8.0),
+                      child: LinearProgressIndicator(
+                        minHeight: 2,
+                        color: Color(0xFF111827),
+                        backgroundColor: Color(0xFFF3F4F6),
+                      ),
+                    ),
+                  ] else
+                    ...[
+                      Text(
+                        address,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF111827),
+                          height: 1.4,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ],
+
+                  const SizedBox(height: 28),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF111827),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: isFetchingAddress || isMoving
+                          ? null
+                          : () {
+                        Navigator.pop(context, {
+                          "lat": selectedLocation.latitude,
+                          "lng": selectedLocation.longitude,
+                          "address": address,
+                        });
+                      },
+                      child: const Text(
+                        "Confirm Location",
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                const Icon(
-                    Icons.location_on, color: Color(0xFFFF8A00), size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  "Confirm Selection",
-                  style: TextStyle(fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey[600],
-                      letterSpacing: 0.5),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            isFetchingAddress
-                ? const LinearProgressIndicator(minHeight: 2,
-                color: Color(0xFFFF8A00),
-                backgroundColor: Color(0xFFF2F2F2))
-                : Text(
-              address,
-              style: const TextStyle(fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black87,
-                  height: 1.4),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF8A00),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  elevation: 0,
-                ),
-                onPressed: isFetchingAddress || isMoving ? null : () {
-                  Navigator.pop(context, {
-                    "lat": selectedLocation.latitude,
-                    "lng": selectedLocation.longitude,
-                    "address": address,
-                  });
-                },
-                child: const Text(
-                  "Confirm & Continue",
-                  style: TextStyle(fontSize: 16,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

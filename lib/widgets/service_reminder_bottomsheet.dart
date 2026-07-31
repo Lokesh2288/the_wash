@@ -1,17 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:numberpicker/numberpicker.dart';
 
 class ServiceReminderBottomSheet extends StatefulWidget {
-
   final bool isEdit;
-
   final bool initialEnabled;
-
   final int initialMonths;
-
   final String serviceName;
-
   final Future<void> Function(
       bool isEnabled,
       int months,
@@ -27,494 +23,438 @@ class ServiceReminderBottomSheet extends StatefulWidget {
   });
 
   @override
-  State<ServiceReminderBottomSheet>
-  createState() =>
+  State<ServiceReminderBottomSheet> createState() =>
       _ServiceReminderBottomSheetState();
 }
 
 class _ServiceReminderBottomSheetState
     extends State<ServiceReminderBottomSheet> {
-
   late int selectedMonths;
-
   late bool isEnabled;
+  bool isCustom = false;
+
+  static const Color primaryAccent = Color(0xFF101010);
+  static const Color brandOrange = Color(0xFFFF8A00);
 
   @override
   void initState() {
     super.initState();
+    selectedMonths = widget.initialMonths;
+    isEnabled = widget.initialEnabled;
 
-    selectedMonths =
-        widget.initialMonths;
-
-    isEnabled =
-        widget.initialEnabled;
+    if (selectedMonths != 3 && selectedMonths != 6 && selectedMonths != 12) {
+      isCustom = true;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final nextReminder =
-    DateTime.now().add(
-      Duration(
-        days: selectedMonths * 30,
-      ),
+    final nextReminder = DateTime.now().add(
+      Duration(days: selectedMonths * 30),
     );
 
-    return SafeArea(
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 10),
 
-      child: Container(
-
-        padding:
-        const EdgeInsets.fromLTRB(
-          22,
-          14,
-          22,
-          26,
-        ),
-
-        decoration: const BoxDecoration(
-
-          color: Colors.white,
-
-          borderRadius:
-          BorderRadius.vertical(
-            top: Radius.circular(30),
-          ),
-        ),
-
-        child: Column(
-
-          mainAxisSize: MainAxisSize.min,
-
-          children: [
-
-            /// HANDLE
-            Container(
-
-              width: 42,
-              height: 5,
-
-              decoration: BoxDecoration(
-
-                color:
-                const Color(0xFFEAEAEA),
-
-                borderRadius:
-                BorderRadius.circular(20),
-              ),
+          /// TOP DRAG HANDLE
+          Container(
+            width: 46,
+            height: 4.5,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(10),
             ),
+          ),
+          const SizedBox(height: 18),
 
-            const SizedBox(height: 20),
-
-            /// TOP BAR
-            Row(
+          /// HEADER BAR
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-
-                Container(
-
-                  width: 54,
-                  height: 54,
-
-                  decoration: BoxDecoration(
-
-                    color:
-                    const Color(0xFFFFF4E8),
-
-                    borderRadius:
-                    BorderRadius.circular(18),
-                  ),
-
-                  child: Icon(
-
-                    isEnabled
-
-                        ? Icons
-                        .notifications_active_rounded
-
-                        : Icons
-                        .notifications_off_rounded,
-
-                    color:
-                    const Color(0xFFFF8A00),
-
-                    size: 28,
-                  ),
-                ),
-
-                const SizedBox(width: 14),
-
                 Expanded(
                   child: Column(
-
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-
                       Text(
-
-                        widget.isEdit
-
-                            ? "Manage Reminder"
-
-                            : "Service Reminder",
-
+                        widget.isEdit ? "Manage Reminder" : "Service Reminder",
                         style: const TextStyle(
-
-                          fontSize: 18,
-
-                          fontWeight:
-                          FontWeight.w700,
-
-                          color:
-                          Color(0xFF1A1A1A),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          color: primaryAccent,
                         ),
                       ),
-
-                      const SizedBox(height: 4),
-
+                      const SizedBox(height: 2),
                       Text(
-
                         widget.isEdit
-
-                            ? "Update your recurring reminder settings"
-
-                            : "Get notified when your next cleaning is due",
-
-                        style: const TextStyle(
-
+                            ? "Adjust frequency or pause notifications"
+                            : widget.serviceName.isNotEmpty
+                            ? "Get notified for ${widget.serviceName}"
+                            : "Get notified when next cleaning is due",
+                        style: TextStyle(
                           fontSize: 13,
-
-                          height: 1.4,
-
-                          color: Colors.grey,
-
-                          fontWeight:
-                          FontWeight.w500,
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
                 ),
-
-                GestureDetector(
-
-                  onTap: () =>
-                      Navigator.pop(context),
-
-                  child: Container(
-
-                    width: 38,
-                    height: 38,
-
-                    decoration: BoxDecoration(
-
-                      color:
-                      const Color(0xFFF7F7F7),
-
-                      borderRadius:
-                      BorderRadius.circular(12),
-                    ),
-
-                    child: const Icon(
-                      Icons.close_rounded,
-                      size: 20,
-                    ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close_rounded, color: Colors.black87),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.grey.shade100,
+                    padding: const EdgeInsets.all(8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
               ],
             ),
+          ),
+          const Divider(height: 20, thickness: 1, color: Color(0xFFF1F1F5)),
 
-            const SizedBox(height: 24),
-
-            /// INFO CARD
-            Container(
-
-              padding:
-              const EdgeInsets.all(18),
-
-              decoration: BoxDecoration(
-
-                color:
-                const Color(0xFFF9F9F9),
-
-                borderRadius:
-                BorderRadius.circular(22),
-
-                border: Border.all(
-                  color:
-                  const Color(0xFFEDEDED),
-                ),
-              ),
-
-              child: Row(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-
+          /// CONTENT BODY
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const SizedBox(height: 8),
 
-                  Expanded(
-                    child: Column(
-
-                      crossAxisAlignment:
-                      CrossAxisAlignment.start,
-
+                  /// STATUS CARD (SWITCH / INFO)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.grey.shade200),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.02),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
                       children: [
-
-                        Text(
-
-                          widget.isEdit
-
-                              ? "Reminder Status"
-
-                              : "Never miss your next cleaning",
-
-                          style: const TextStyle(
-
-                            fontSize: 15,
-
-                            height: 1.4,
-
-                            fontWeight:
-                            FontWeight.w600,
-
-                            color:
-                            Color(0xFF1A1A1A),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            isEnabled
+                                ? Icons.notifications_active_rounded
+                                : Icons.notifications_off_rounded,
+                            color: isEnabled ? brandOrange : Colors.grey
+                                .shade500,
+                            size: 20,
                           ),
                         ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.isEdit
+                                    ? (isEnabled
+                                    ? "Reminder Active"
+                                    : "Reminder Paused")
+                                    : "Automated Service Alerts",
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: primaryAccent,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                widget.isEdit
+                                    ? (isEnabled
+                                    ? "We'll remind you automatically when service is due."
+                                    : "You won't receive upcoming alerts for this service.")
+                                    : "We will send a quick nudge so you never forget to schedule.",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: Colors.grey.shade600,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (widget.isEdit) ...[
+                          const SizedBox(width: 8),
+                          Switch.adaptive(
+                            value: isEnabled,
+                            activeColor: brandOrange,
+                            onChanged: (value) {
+                              setState(() {
+                                isEnabled = value;
+                              });
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
 
-                        const SizedBox(height: 8),
+                  const SizedBox(height: 24),
 
-                        Text(
+                  /// SECTION TITLE
+                  Row(
+                    children: const [
+                      Icon(
+                          Icons.repeat_rounded, size: 18, color: primaryAccent),
+                      SizedBox(width: 8),
+                      Text(
+                        "Reminder Frequency",
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: primaryAccent,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
 
-                          widget.isEdit
+                  /// INTERVAL CHIPS & CUSTOM CHOICE
+                  Row(
+                    children: [
+                      _intervalChip(3),
+                      const SizedBox(width: 8),
+                      _intervalChip(6),
+                      const SizedBox(width: 8),
+                      _intervalChip(12),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              isCustom = true;
+                              if (selectedMonths == 3 ||
+                                  selectedMonths == 6 ||
+                                  selectedMonths == 12) {
+                                selectedMonths = 4;
+                              }
+                            });
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            height: 64,
+                            decoration: BoxDecoration(
+                              color: isCustom
+                                  ? brandOrange.withOpacity(0.08)
+                                  : Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isCustom ? brandOrange : Colors.grey
+                                    .shade300,
+                                width: isCustom ? 1.8 : 1.0,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.tune_rounded,
+                                  size: 18,
+                                  color: isCustom ? brandOrange : Colors.grey
+                                      .shade700,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  "Custom",
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isCustom
+                                        ? brandOrange
+                                        : primaryAccent,
+                                    fontWeight: isCustom
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
 
-                              ? (
-                              isEnabled
+                  /// CUSTOM NUMBER PICKER CONTAINER
+                  if (isCustom) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            "Repeat every",
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                          const Spacer(),
+                          Container(
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
+                            child: NumberPicker(
+                              value: selectedMonths,
+                              minValue: 1,
+                              maxValue: 24,
+                              axis: Axis.horizontal,
+                              itemWidth: 40,
+                              itemHeight: 38,
+                              haptics: true,
+                              selectedTextStyle: const TextStyle(
+                                color: brandOrange,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              textStyle: TextStyle(
+                                color: Colors.grey.shade400,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              onChanged: (value) {
+                                setState(() {
+                                  selectedMonths = value;
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            selectedMonths == 1 ? "Month" : "Months",
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: primaryAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
 
-                                  ? "You'll continue receiving service reminders."
+                  const SizedBox(height: 20),
 
-                                  : "Reminder notifications are currently paused."
-                          )
-
-                              : "We'll automatically remind you when it's time to schedule your next service.",
-
-                          style: const TextStyle(
-
-                            fontSize: 13,
-
-                            height: 1.5,
-
-                            color: Colors.grey,
-
-                            fontWeight:
-                            FontWeight.w500,
+                  /// NEXT DATE PREVIEW CARD
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.event_available_rounded,
+                          size: 18,
+                          color: primaryAccent,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: RichText(
+                            text: TextSpan(
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey.shade700,
+                              ),
+                              children: [
+                                const TextSpan(
+                                  text: "Next scheduled alert: ",
+                                  style: TextStyle(fontWeight: FontWeight.w500),
+                                ),
+                                TextSpan(
+                                  text: DateFormat("dd MMM yyyy")
+                                      .format(nextReminder),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: primaryAccent,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
 
-                  const SizedBox(width: 16),
-
-                  widget.isEdit
-
-                      ? Switch(
-
-                    value: isEnabled,
-
-                    activeColor:
-                    const Color(0xFFFF8A00),
-
-                    onChanged: (value) {
-                      setState(() {
-                        isEnabled = value;
-                      });
-                    },
-                  )
-
-                      : Container(
-
-                    width: 62,
-                    height: 62,
-
-                    decoration: BoxDecoration(
-
-                      color: Colors.white,
-
-                      borderRadius:
-                      BorderRadius.circular(18),
-                    ),
-
-                    child: const Icon(
-
-                      Icons.calendar_month_rounded,
-
-                      color:
-                      Color(0xFFFF8A00),
-
-                      size: 28,
-                    ),
-                  ),
+                  const SizedBox(height: 28),
                 ],
               ),
             ),
+          ),
 
-            const SizedBox(height: 28),
-
-            /// TITLE
-            Row(
-              children: const [
-
-                Text(
-
-                  "Reminder Frequency",
-
-                  style: TextStyle(
-
-                    fontSize: 14,
-
-                    fontWeight:
-                    FontWeight.w600,
-
-                    color:
-                    Color(0xFF1A1A1A),
-                  ),
-                ),
+          /// BOTTOM BUTTON CONTAINER
+          Container(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              MediaQuery
+                  .of(context)
+                  .padding
+                  .bottom + 16,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 20,
+                  offset: const Offset(0, -4),
+                )
               ],
             ),
-
-            const SizedBox(height: 14),
-
-            /// CHIPS
-            Row(
-              children: [
-
-                _intervalChip(3),
-
-                const SizedBox(width: 10),
-
-                _intervalChip(6),
-
-                const SizedBox(width: 10),
-
-                _intervalChip(12),
-              ],
-            ),
-
-            const SizedBox(height: 22),
-
-            /// NEXT DATE
-            if (widget.isEdit)
-
-              Container(
-
-                padding:
-                const EdgeInsets.all(16),
-
-                decoration: BoxDecoration(
-
-                  color:
-                  const Color(0xFFFFF7E8),
-
-                  borderRadius:
-                  BorderRadius.circular(18),
-                ),
-
-                child: Row(
-                  children: [
-
-                    const Icon(
-
-                      Icons.schedule_rounded,
-
-                      size: 20,
-
-                      color:
-                      Color(0xFFFF8A00),
-                    ),
-
-                    const SizedBox(width: 10),
-
-                    Expanded(
-                      child: Text(
-
-                        "Next reminder on ${DateFormat("dd MMM yyyy").format(
-                            nextReminder)}",
-
-                        style: const TextStyle(
-
-                          fontSize: 13,
-
-                          height: 1.4,
-
-                          fontWeight:
-                          FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            const SizedBox(height: 18),
-
-            /// FOOTER
-            Row(
-              children: const [
-
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 16,
-                  color: Colors.grey,
-                ),
-
-                SizedBox(width: 8),
-
-                Expanded(
-                  child: Text(
-
-                    "You can change or disable reminders anytime.",
-
-                    style: TextStyle(
-
-                      fontSize: 12,
-
-                      color: Colors.grey,
-
-                      fontWeight:
-                      FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 28),
-
-            /// BUTTON
-            SizedBox(
-
+            child: SizedBox(
               width: double.infinity,
-              height: 56,
-
+              height: 54,
               child: ElevatedButton(
-
-                style:
-                ElevatedButton.styleFrom(
-
-                  backgroundColor:
-                  const Color(0xFFFF8A00),
-
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: brandOrange,
+                  foregroundColor: Colors.white,
                   elevation: 0,
-
-                  shape:
-                  RoundedRectangleBorder(
-
-                    borderRadius:
-                    BorderRadius.circular(30),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
                   ),
                 ),
-
                 onPressed: () async {
                   await widget.onSave(
                     isEnabled,
@@ -522,147 +462,79 @@ class _ServiceReminderBottomSheetState
                   );
 
                   if (!mounted) return;
-
                   Navigator.pop(context);
                 },
-
                 child: Row(
-
-                  mainAxisAlignment:
-                  MainAxisAlignment.center,
-
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-
                     Icon(
-
                       widget.isEdit
-
-                          ? Icons.check_rounded
-
-                          : Icons
-                          .notifications_active_rounded,
-
+                          ? Icons.check_circle_rounded
+                          : Icons.notifications_active_rounded,
                       color: Colors.white,
-
-                      size: 20,
+                      size: 18,
                     ),
-
-                    const SizedBox(width: 10),
-
+                    const SizedBox(width: 8),
                     Text(
-
-                      widget.isEdit
-
-                          ? "Save Changes"
-
-                          : "Enable Reminder",
-
+                      widget.isEdit ? "Save Preferences" : "Enable Reminder",
                       style: const TextStyle(
-
-                        fontSize: 15,
-
+                        fontSize: 16,
                         color: Colors.white,
-
-                        fontWeight:
-                        FontWeight.w600,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _intervalChip(int months) {
-    final selected =
-        selectedMonths == months;
+    final isSelected = selectedMonths == months && !isCustom;
 
     return Expanded(
       child: GestureDetector(
-
         onTap: () {
           setState(() {
             selectedMonths = months;
+            isCustom = false;
           });
         },
-
         child: AnimatedContainer(
-
-          duration:
-          const Duration(milliseconds: 220),
-
-          padding:
-          const EdgeInsets.symmetric(
-            vertical: 14,
-          ),
-
+          duration: const Duration(milliseconds: 150),
+          height: 64,
           decoration: BoxDecoration(
-
-            color: selected
-
-                ? const Color(0xFFFFF4E8)
-
-                : const Color(0xFFF7F7F7),
-
-            borderRadius:
-            BorderRadius.circular(16),
-
+            color: isSelected
+                ? brandOrange.withOpacity(0.08)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-
-              color: selected
-
-                  ? const Color(0xFFFFD6A3)
-
-                  : const Color(0xFFEAEAEA),
+              color: isSelected ? brandOrange : Colors.grey.shade300,
+              width: isSelected ? 1.8 : 1.0,
             ),
           ),
-
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-
               Text(
-
                 "$months",
-
                 style: TextStyle(
-
                   fontSize: 18,
-
-                  fontWeight:
-                  FontWeight.w700,
-
-                  color: selected
-
-                      ? const Color(0xFFFF8A00)
-
-                      : const Color(0xFF1A1A1A),
+                  fontWeight: FontWeight.w800,
+                  color: isSelected ? brandOrange : primaryAccent,
                 ),
               ),
-
-              const SizedBox(height: 2),
-
               Text(
-
-                months == 1
-                    ? "Month"
-                    : "Months",
-
+                months == 1 ? "Month" : "Months",
                 style: TextStyle(
-
-                  fontSize: 12,
-
-                  fontWeight:
-                  FontWeight.w500,
-
-                  color: selected
-
-                      ? const Color(0xFFFF8A00)
-
-                      : Colors.grey,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? brandOrange : Colors.grey.shade500,
                 ),
               ),
             ],

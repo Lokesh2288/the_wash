@@ -70,7 +70,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
         children: [
           Positioned.fill(
             child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -78,13 +78,12 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                   Container(
                     padding: const EdgeInsets.only(bottom: 30),
                     decoration: const BoxDecoration(
-                      gradient: RadialGradient(
-                        center: Alignment(0.6, -0.3),
-                        radius: 1.2,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
                         colors: [
-                          // Color(0xFFFF5E00),
-                          Color(0xFFFF8A00),
-                          Color(0xFF9C27B0)
+                          Color(0xFF424242),
+                          Color(0xFF262626),
                         ],
                       ),
                     ),
@@ -93,8 +92,8 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       child: Stack(
                         children: [
                           Positioned(
-                            right: -10,
-                            bottom: -10,
+                            right: -25,
+                            top: 40,
                             // Slightly offset downwards to sit nicely in the taller space
                             child: Opacity(
                               opacity: 0.9,
@@ -113,21 +112,23 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  "Refer & Get Free Wash",
+                                  "Refer & Get Rewards",
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.5,
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -.8,
+                                    height: 1.05,
                                   ),
                                 ),
                                 SizedBox(height: 10),
                                 Text(
-                                  "Share your love for clean clothes. Both you and your friend win!",
+                                  "Spread the fresh vibes! Share the complete clean experience and you both save!",
                                   style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    height: 1.3,
+                                    color: Colors.white70,
+                                    fontSize: 15,
+                                    height: 1.5,
+                                    fontWeight: FontWeight.w400,
                                   ),
                                 ),
                               ],
@@ -307,8 +308,9 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16,
                               vertical: 10),
                           decoration: BoxDecoration(
-                            color: isCopied ? const Color(0xFFE8F5E9) : Colors
-                                .black,
+                            color: isCopied
+                                ? const Color(0xFFE8F5E9)
+                                : const Color(0xFF424242),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
@@ -401,7 +403,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          "Total referrals",
+                          "Total Referrals",
                           style: TextStyle(
                               fontSize: 11, color: Colors.grey.shade500),
                         )
@@ -437,7 +439,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          "Total cash earned",
+                          "Total Earned",
                           style: TextStyle(
                               fontSize: 11, color: Colors.grey.shade500),
                         )
@@ -516,10 +518,12 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                         shape: BoxShape.circle,
                         color: isDone
                             ? const Color(0xFFFF8A00)
-                            : (isCurrent ? Colors.black : const Color(
-                            0xFFE2E8F0)),
+                            : (isCurrent
+                            ? const Color(0xFF424242)
+                            : const Color(0xFFE2E8F0)),
                         border: Border.all(
-                          color: isCurrent ? Colors.black : Colors.transparent,
+                          color: isCurrent ? const Color(0xFF424242) : Colors
+                              .transparent,
                           width: 2,
                         ),
                       ),
@@ -548,7 +552,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
             totalReferrals >= referralGoal
                 ? "🎉 You've unlocked your reward! Go wash premium!"
                 : "Invite ${referralGoal -
-                totalReferrals} more friends to secure your ₹100 premium bonus.",
+                totalReferrals} more friends to secure your ₹100(wallet balance) premium bonus.",
             style: TextStyle(
               color: Colors.grey.shade700,
               fontSize: 12,
@@ -584,12 +588,12 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
           _stepNode(
             icon: Icons.app_registration_rounded,
             title: "Friend Registers",
-            desc: "They get instantly credited ₹20 on successful registration.",
+            desc: "They get instantly credited ₹20(wallet balance) on successful registration.",
           ),
           _stepNode(
             icon: Icons.done_all_rounded,
             title: "Claim Cashback",
-            desc: "Get ₹50 instantly when their first task is cleared.",
+            desc: "Get ₹50(wallet balance) instantly when their first task is cleared.",
             isLast: true,
           ),
         ],
@@ -615,7 +619,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                 color: Color(0xFFF1F3F5),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 16, color: Colors.black87),
+              child: Icon(icon, size: 16, color: const Color(0xFF424242)),
             ),
             if (!isLast)
               Container(
@@ -748,38 +752,66 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
         ),
         child: SizedBox(
           width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: () async {
-              HapticFeedback.mediumImpact();
-              confettiController.play();
-              final link = await createReferralLink(widget.referralCode);
-              Share.share(
-                "Join The Wash 🧺\nUse my code: ${widget.referralCode}\n$link",
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          height: 54,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFFFF8A00),
+                  Color(0xFFFF5E00),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.share_rounded, size: 16),
-                SizedBox(width: 10),
-                Text(
-                  "Invite Friends",
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                  ),
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
               ],
+            ),
+            child: ElevatedButton(
+              onPressed: () async {
+                HapticFeedback.mediumImpact();
+                confettiController.play();
+
+                final link = await createReferralLink(widget.referralCode);
+
+                Share.share(
+                  "Join The Wash 🧺\nUse my code: ${widget.referralCode}\n$link",
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.share_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    "Invite Friends",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

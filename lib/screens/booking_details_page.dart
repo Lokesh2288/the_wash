@@ -435,6 +435,8 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w600,
+            color: Color(0xFF1F2937),
+            letterSpacing: -0.4,
           ),
         ),
         backgroundColor: const Color(0xFFF2F2F2),

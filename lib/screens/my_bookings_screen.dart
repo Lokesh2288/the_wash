@@ -303,9 +303,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
         title: const Text(
           "My Bookings",
           style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
             fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1F2937),
+            letterSpacing: -0.4,
           ),
         ),
       ),
@@ -1405,7 +1406,7 @@ class _BookingTabChip extends StatelessWidget {
         decoration: BoxDecoration(
 
           color: selected
-              ? const Color(0xFF1E1A23)
+              ? const Color(0xFF424242)
               : const Color(0xFFF0F0F5),
 
           borderRadius: BorderRadius.circular(20),

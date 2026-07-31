@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -35,21 +36,40 @@ class NotificationService {
       settings,
       onDidReceiveNotificationResponse:
           (NotificationResponse response) {
-        if (
-        response.payload == null
-        ) return;
+        if (response.payload == null) return;
 
-        final bookingId =
-        response.payload!;
+        final Map<String, dynamic> data =
+        jsonDecode(response.payload!);
 
-        navigatorKey.currentState?.push(
-          MaterialPageRoute(
-            builder: (_) =>
-                BookingDetailsPage(
-                  bookingId: bookingId,
-                ),
-          ),
-        );
+        final type = data["type"];
+
+        if (type == "serviceReminder") {
+          final serviceId = data["serviceId"];
+
+          if (serviceId != null) {
+            navigatorKey.currentState?.push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    ServiceDetailPage(
+                      serviceId: serviceId,
+                    ),
+              ),
+            );
+          }
+        } else if (type == "bookingUpdates") {
+          final bookingId = data["actionId"];
+
+          if (bookingId != null) {
+            navigatorKey.currentState?.push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    BookingDetailsPage(
+                      bookingId: bookingId,
+                    ),
+              ),
+            );
+          }
+        }
       },
     );
 
@@ -224,36 +244,29 @@ class NotificationService {
         ),
       ),
 
-      payload:
-      message.data["bookingId"],
+      payload: jsonEncode(message.data),
     );
   }
 
-  void _handleNotificationClick(RemoteMessage message,) {
+  void _handleNotificationClick(RemoteMessage message) {
     final data = message.data;
     final type = data["type"];
 
-    /// SERVICE REMINDER
-    if (type == "service_reminder") {
-      final serviceId =
-      data["serviceId"];
+    if (type == "serviceReminder") {
+      final serviceId = data["serviceId"];
 
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) =>
-              ServiceDetailPage(
-                serviceId: serviceId,
-              ),
-        ),
-      );
-    }
-
-    /// BOOKING UPDATE
-    else if (
-    type == "booking_update"
-    ) {
-      final bookingId =
-      data["bookingId"];
+      if (serviceId != null) {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute(
+            builder: (_) =>
+                ServiceDetailPage(
+                  serviceId: serviceId,
+                ),
+          ),
+        );
+      }
+    } else if (type == "bookingUpdates") {
+      final bookingId = data["actionId"];
 
       if (bookingId != null) {
         navigatorKey.currentState?.push(

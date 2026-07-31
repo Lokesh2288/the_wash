@@ -3,18 +3,56 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../widgets/service_reminder_bottomsheet.dart';
+import '../widgets/service_selection_sheet.dart';
 import 'service_detail_page.dart';
 
 class ServiceRemindersScreen extends StatelessWidget {
   const ServiceRemindersScreen({super.key});
+
+  /// Dynamic Asset Icon and Title Resolver
+  Map<String, String> _getServiceIconAndTitle(String? serviceId,
+      String? serviceName) {
+    String serviceTitle = serviceName ?? "Service Name";
+    String iconPath = "assets/images/default.jpg";
+
+    switch (serviceId) {
+      case "car_wash":
+        serviceTitle = serviceName ?? "Car Wash";
+        iconPath = "assets/images/icons/car_wash.png";
+        break;
+      case "ac_cleaning":
+        serviceTitle = serviceName ?? "AC Cleaning";
+        iconPath = "assets/images/icons/ac_cleaning.png";
+        break;
+      case "solar_cleaning":
+        serviceTitle = serviceName ?? "Solar Cleaning";
+        iconPath = "assets/images/icons/roofsolar_cleaning.png";
+        break;
+      case "pick&drop_laundry":
+        serviceTitle = serviceName ?? "Laundry Service";
+        iconPath = "assets/images/icons/pick&drop_laundry.png";
+        break;
+      case "watertank_cleaning":
+        serviceTitle = serviceName ?? "Water Tank Cleaning";
+        iconPath = "assets/images/icons/watertank_cleaning.png";
+        break;
+      default:
+        serviceTitle = serviceName ?? "Service Name";
+        iconPath = "assets/images/default.jpg";
+    }
+
+    return {
+      "title": serviceTitle,
+      "iconPath": iconPath,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final userId = FirebaseAuth.instance.currentUser!.uid;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F4F6),
-      // Smooth slate-grey tint background
+      backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -23,8 +61,8 @@ class ServiceRemindersScreen extends StatelessWidget {
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Colors.black,
-            size: 20,
+            color: Color(0xFF1F2937),
+            size: 18,
           ),
           onPressed: () => Navigator.pop(context),
         ),
@@ -32,8 +70,33 @@ class ServiceRemindersScreen extends StatelessWidget {
           "Service Reminders",
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1F2937),
+            letterSpacing: -0.4,
           ),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF424242),
+        foregroundColor: const Color(0xFFFFFFFF),
+        elevation: 0,
+        hoverElevation: 0,
+        focusElevation: 0,
+        highlightElevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(30),
+          side: BorderSide(
+            color: const Color(0xFF1A1A1A).withOpacity(0.25),
+            width: 1.5,
+          ),
+        ),
+        onPressed: () {
+          _showServiceSelection(context);
+        },
+        child: const Icon(
+          Icons.add_rounded,
+          size: 26,
+          fontWeight: FontWeight.bold,
         ),
       ),
       body: StreamBuilder<QuerySnapshot>(
@@ -45,7 +108,7 @@ class ServiceRemindersScreen extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
               child: CircularProgressIndicator(
-                strokeWidth: 2,
+                strokeWidth: 2.5,
                 color: Color(0xFFFF8A00),
               ),
             );
@@ -65,9 +128,9 @@ class ServiceRemindersScreen extends StatelessWidget {
           });
 
           return ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             itemCount: reminders.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 14),
+            separatorBuilder: (_, __) => const SizedBox(height: 16),
             itemBuilder: (context, index) {
               final doc = reminders[index];
               final data = doc.data() as Map<String, dynamic>;
@@ -76,187 +139,256 @@ class ServiceRemindersScreen extends StatelessWidget {
               final nextDate = (data["nextReminderDate"] as Timestamp?)
                   ?.toDate();
 
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // --- ROW 1: TITLE & PRICE SPLIT ---
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Resolve title and icon dynamically based on serviceId
+              final resolvedData = _getServiceIconAndTitle(
+                  data["serviceId"], data["serviceName"]);
+              final String serviceTitle = resolvedData["title"]!;
+              final String iconPath = resolvedData["iconPath"]!;
+
+              return Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF424242).withOpacity(0.04),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(
-                                data["serviceName"] ?? "Unknown Service",
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF111827),
-                                  letterSpacing: -0.3,
-                                ),
+                            // --- Premium Rounded Icon ---
+                            Container(
+                              height: 48,
+                              width: 48,
+                              child: Image.asset(
+                                iconPath,
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return const Icon(
+                                    Icons.build_circle_outlined,
+                                    color: Color(0xFF4B5563),
+                                    size: 24,
+                                  );
+                                },
                               ),
                             ),
+                            const SizedBox(width: 16),
+
+                            // --- Middle Info Column ---
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    serviceTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF111827),
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+
+                                  // --- Modern Metadata Row ---
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    crossAxisAlignment: WrapCrossAlignment
+                                        .center,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isEnabled
+                                              ? const Color(0xFFECFDF5)
+                                              : const Color(0xFFF3F4F6),
+                                          borderRadius: BorderRadius.circular(
+                                              4),
+                                        ),
+                                        child: Text(
+                                          isEnabled
+                                              ? "Every ${intervalDays ~/
+                                              30} Months"
+                                              : "Paused",
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: isEnabled
+                                                ? const Color(0xFF059669)
+                                                : const Color(0xFF6B7280),
+                                          ),
+                                        ),
+                                      ),
+                                      if (isEnabled && nextDate != null)
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.calendar_today_rounded,
+                                              size: 12,
+                                              color: Color(0xFF6B7280),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              DateFormat("dd MMM, yyyy").format(
+                                                  nextDate),
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: Color(0xFF6B7280),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // --- Price Text ---
                             if (data["price"] != null)
-                              Text(
-                                "${data["price"]}",
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: isEnabled
-                                      ? const Color(0xFFFF8A00)
-                                      : const Color(0xFF6B7280),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                key: const ValueKey('price_tag'),
+                                child: Text(
+                                  "${data["price"]}",
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF111827),
+                                  ),
                                 ),
                               ),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                      ),
 
-                        // --- ROW 2: SUBTITLE INTERVAL BADGE ---
-                        Text(
-                          isEnabled ? "Scheduled every ${intervalDays ~/
-                              30} months" : "Reminder paused",
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: isEnabled
-                                ? const Color(0xFF4B5563)
-                                : const Color(0xFF9CA3AF),
+                      // --- Clean Bottom Actions Strip ---
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16,
+                            vertical: 12),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFFFFFFF),
+                          border: Border(
+                            top: BorderSide(
+                              color: Color(0xFFF3F4F6),
+                              width: 1,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 16),
-
-                        // --- ROW 3: REIMAGINED TIMELINE BLOCK ---
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF9FAFB),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
-                            children: [
-                              // Unique Calendar Date Display
-                              Container(
+                        child: Row(
+                          children: [
+                            // Modern Outline Option Button
+                            InkWell(
+                              onTap: () => _showManageSheet(context, data, doc),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                height: 36,
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
+                                    horizontal: 12),
                                 decoration: BoxDecoration(
-                                  color: isEnabled
-                                      ? const Color(0xFF111827)
-                                      : const Color(0xFFE5E7EB),
+                                  color: Colors.white,
+                                  border: Border.all(
+                                    color: const Color(0xFFE5E7EB),
+                                    width: 1,
+                                  ),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Text(
-                                  nextDate != null ? DateFormat("MMM dd")
-                                      .format(nextDate)
-                                      .toUpperCase() : "N/A",
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: isEnabled
-                                        ? Colors.white
-                                        : const Color(0xFF6B7280),
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      "TARGET DATE",
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF9CA3AF),
-                                        letterSpacing: 0.5,
-                                      ),
+                                child: Row(
+                                  children: const [
+                                    Icon(
+                                      Icons.tune_rounded,
+                                      size: 15,
+                                      color: Color(0xFF424242),
                                     ),
-                                    const SizedBox(height: 2),
+                                    SizedBox(width: 6),
                                     Text(
-                                      nextDate != null
-                                          ? DateFormat("yyyy (Auto-renew)")
-                                          .format(nextDate)
-                                          : "No schedule set",
-                                      style: const TextStyle(
+                                      "Re-schedule",
+                                      style: TextStyle(
                                         fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF374151),
+                                        fontWeight: FontWeight.w500,
+                                        color: Color(0xFF424242),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // --- ROW 4: MINI FLAT BUTTONS ---
-                        Row(
-                          children: [
-                            GestureDetector(
-                              onTap: () => _showManageSheet(context, data, doc),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF3F4F6),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Icon(
-                                  Icons.tune_rounded,
-                                  // Minimal settings icon instead of big text button
-                                  size: 18,
-                                  color: Color(0xFF374151),
-                                ),
-                              ),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          ServiceDetailPage(
-                                            serviceId: data["serviceId"],
-                                          ),
-                                    ),
-                                  );
-                                },
-                                child: Container(
-                                  height: 38,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: isEnabled
-                                        ? const Color(0xFFFF8A00)
-                                        : const Color(0xFF374151),
-                                    borderRadius: BorderRadius.circular(8),
+                            const Spacer(),
+
+                            // Primary Action Button
+                            InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ServiceDetailPage(
+                                          serviceId: data["serviceId"],
+                                        ),
                                   ),
-                                  child: const Text(
-                                    "Book Appointment",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(30),
+                              child: Container(
+                                height: 36,
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16),
+                                decoration: BoxDecoration(
+                                  color: isEnabled
+                                      ? const Color(0xFFFF8A00)
+                                      : const Color(0xFF424242),
+                                  borderRadius: BorderRadius.circular(30),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.08),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: const [
+                                    Text(
+                                      "Book Now",
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    SizedBox(width: 4),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      size: 16,
                                       color: Colors.white,
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -301,12 +433,14 @@ class ServiceRemindersScreen extends StatelessWidget {
                     backgroundColor: const Color(0xFF111827),
                     margin: const EdgeInsets.all(16),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     content: Text(
                       isEnabled
                           ? "Settings updated successfully"
                           : "Reminder deactivated",
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w500),
                     ),
                   ),
                 );
@@ -328,28 +462,74 @@ class ServiceRemindersScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Container(
+              height: 72,
+              width: 72,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF3F4F6),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.notifications_off_outlined,
+                size: 32,
+                color: Color(0xFF9CA3AF),
+              ),
+            ),
+            const SizedBox(height: 20),
             const Text(
               "No Active Reminders",
               style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
                 color: Color(0xFF111827),
-                letterSpacing: -0.5,
+                letterSpacing: -0.4,
               ),
             ),
             const SizedBox(height: 8),
             const Text(
-              "Keep your vehicle healthy by scheduling your routine updates here.",
+              "Keep your home clean by scheduling your routine updates here.",
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Color(0xFF6B7280),
-                fontSize: 14,
-                height: 1.4,
+                fontSize: 13,
+                height: 1.45,
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _showServiceSelection(BuildContext context) async {
+    final userId = FirebaseAuth.instance.currentUser!.uid;
+
+    final servicesSnapshot = await FirebaseFirestore.instance
+        .collection("services")
+        .where("isActive", isEqualTo: true)
+        .get();
+
+    final reminderSnapshot = await FirebaseFirestore.instance
+        .collection("serviceReminders")
+        .where("userId", isEqualTo: userId)
+        .get();
+
+    final addedServiceIds = reminderSnapshot.docs
+        .map((e) => e["serviceId"])
+        .toSet();
+
+    if (!context.mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) =>
+          ServiceSelectionSheet(
+            services: servicesSnapshot.docs
+                .where((doc) => !addedServiceIds.contains(doc.id))
+                .toList(),
+          ),
     );
   }
 }

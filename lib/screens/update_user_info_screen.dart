@@ -408,9 +408,10 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
         title: Text(
           isFirstTimeUser ? "Complete Profile" : "Profile Settings",
           style: const TextStyle(
-            color: Color(0xFF2D2D2D),
             fontSize: 18,
             fontWeight: FontWeight.w600,
+            color: Color(0xFF1F2937),
+            letterSpacing: -0.4,
           ),
         ),
       ),

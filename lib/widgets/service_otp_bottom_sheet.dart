@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-class ServiceOtpBottomSheet extends StatelessWidget {
+class ServiceOtpBottomSheet extends StatefulWidget {
   final String otp;
+  final String? providerName;
 
   const ServiceOtpBottomSheet({
     super.key,
     required this.otp,
+    this.providerName,
   });
 
   static Future<void> show(BuildContext context, {
     required String otp,
+    String? providerName,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -19,87 +22,114 @@ class ServiceOtpBottomSheet extends StatelessWidget {
       builder: (_) =>
           ServiceOtpBottomSheet(
             otp: otp,
+            providerName: providerName,
           ),
     );
   }
 
   @override
+  State<ServiceOtpBottomSheet> createState() => _ServiceOtpBottomSheetState();
+}
+
+class _ServiceOtpBottomSheetState extends State<ServiceOtpBottomSheet> {
+  bool _isCopied = false;
+
+  void _copyToClipboard() {
+    Clipboard.setData(ClipboardData(text: widget.otp));
+    setState(() {
+      _isCopied = true;
+    });
+
+    // Reset copied state back to orange after 2 seconds
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        setState(() {
+          _isCopied = false;
+        });
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Premium color palette
-    const primaryColor = Color(0xFF1E3A8A); // Deep Slate Blue
-    const iconBgColor = Color(0xFFF1F5F9); // Soft Slate Gray
-    const otpBgColor = Color(0xFFF8FAFC); // Clean, modern light gray
-    const titleColor = Color(
-        0xFF0F172A); // Deep charcoal for premium typography
+    const primaryColor = Color(0xFF1E3A8A); // Slate Blue
+    const titleColor = Color(0xFF0F172A); // Charcoal
     const subtitleColor = Color(0xFF475569); // Muted body text
+    const cardBgColor = Color(0xFFF8FAFC); // Clean light background
+    const darkBgColor = Color(0xFF424242); // Requested dark gray for icon
+    const copyOrangeColor = Color(0xFFFF8A00); // Requested orange
+    const copiedGreenColor = Color(0xFF22C55E); // Green color after copy
+
+    final digits = widget.otp.split('');
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(
-          top: Radius.circular(32), // Slightly more rounded for a modern look
+          top: Radius.circular(28),
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black12,
-            blurRadius: 20,
-            spreadRadius: 2,
+            blurRadius: 24,
+            spreadRadius: 4,
           )
         ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
 
-          /// THE HANDLES (Pill indicator)
+          /// BOTTOM SHEET HANDLE
           Container(
-            width: 38,
-            height: 5,
+            width: 40,
+            height: 4,
             decoration: BoxDecoration(
               color: Colors.grey.shade300,
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
 
-          /// SHIELD ICON
+          /// HEADER ICON (Updated color: 0xFF424242)
           Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: iconBgColor,
-              shape: BoxShape
-                  .circle, // Circular shapes often feel more premium than rounded squares
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: darkBgColor,
+              shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.shield_outlined,
-              // Changed to shield for a secure, premium service vibe
-              size: 28,
-              color: primaryColor,
+              Icons.verified_user_outlined,
+              size: 32,
+              color: Colors.white,
             ),
           ),
           const SizedBox(height: 16),
 
           /// TITLE
           const Text(
-            "Service Verification",
+            "Start Service PIN",
             style: TextStyle(
               color: titleColor,
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              letterSpacing: -0.5, // Tighter tracking for premium display fonts
+              letterSpacing: -0.5,
             ),
           ),
           const SizedBox(height: 8),
 
-          /// SUBTITLE DESCRIPTION
+          /// SUBTITLE / USER INSTRUCTION
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Text(
-              "Share this OTP with your service agent to securely begin your session.",
+              widget.providerName != null
+                  ? "Share this code with ${widget
+                  .providerName} once they arrive to safely initiate the service."
+                  : "Share this code with your service provider upon arrival to start your service session.",
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                 color: subtitleColor,
                 fontSize: 14,
                 height: 1.5,
@@ -107,49 +137,123 @@ class ServiceOtpBottomSheet extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
 
-          /// PREMIUM OTP CONTAINER
-          GestureDetector(
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: otp));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('OTP copied to clipboard'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            },
+          /// MODERN DIGIT BOX DISPLAY
+          InkWell(
+            onTap: _copyToClipboard,
+            borderRadius: BorderRadius.circular(16),
             child: Container(
-              width: double.infinity,
-              // padding: const EdgeInsets.symmetric(vertical: 22),
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+              decoration: BoxDecoration(
+                color: cardBgColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: _isCopied
+                      ? copiedGreenColor.withOpacity(0.5)
+                      : Colors.grey.shade200,
+                ),
+              ),
               child: Column(
                 children: [
-                  ShaderMask(
-                    shaderCallback: (bounds) {
-                      return const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFFFFA726),
-                          Color(0xFFFF8A00),
-                          Color(0xFFFF5E00),
-                        ],
-                      ).createShader(bounds);
-                    },
-                    child: Text(
-                      otp.split('').join(' '),
-                      style: const TextStyle(
-                        fontSize: 48,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 10,
-                        color: Colors.white,
-                      ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: digits.map((digit) {
+                      return Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 6),
+                        width: 46,
+                        height: 56,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: primaryColor.withOpacity(0.2),
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.03),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          digit,
+                          style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            color: darkBgColor,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 12),
+
+                  /// INLINE COPY BUTTON / STATUS
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: Row(
+                      key: ValueKey<bool>(_isCopied),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          _isCopied ? Icons.check_circle : Icons.copy_rounded,
+                          size: 16,
+                          color: _isCopied ? copiedGreenColor : copyOrangeColor,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _isCopied
+                              ? "PIN Copied to Clipboard!"
+                              : "Tap to copy code",
+                          style: TextStyle(
+                            color: _isCopied
+                                ? copiedGreenColor
+                                : copyOrangeColor,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          /// SECURITY TIP / NOTICE BANNER
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFCD34D)),
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  color: Color(0xFFD97706),
+                  size: 20,
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    "Do not share this code over phone calls or before the partner reaches your location.",
+                    style: TextStyle(
+                      color: Color(0xFF92400E),
+                      fontSize: 12,
+                      height: 1.4,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

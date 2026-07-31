@@ -331,7 +331,10 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         title: Text(
           widget.addressId == null ? "Add New Address" : "Update Address",
           style: const TextStyle(
-              color: Colors.black, fontSize: 18, fontWeight: FontWeight.w600),
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF1F2937),
+            letterSpacing: -0.4,),
         ),
       ),
       bottomNavigationBar: _buildBottomButton(),

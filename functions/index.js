@@ -1,3 +1,4 @@
+const { onSchedule, } = require("firebase-functions/v2/scheduler");
 const functions = require("firebase-functions");
 const { onDocumentWritten, onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
@@ -520,85 +521,177 @@ exports.autoAssignAgent = onDocumentCreated(
 
             if (!booking || !booking.serviceId) return;
 
-            await assignAgent(bookingId, booking);
+            if (
+                shouldAssignNow(booking)
+            ) {
+
+                await assignAgent(
+                    bookingId,
+                    booking,
+                );
+
+            } else {
+
+                console.log(
+                    "Future booking saved:",
+                    bookingId,
+                );
+            }
         } catch (error) {
             console.error("Auto assign error:", error);
         }
     },
 );
 
+exports.assignWhenAgentAvailable =
+    onDocumentUpdated(
+        {
+            document: "agents/{agentId}",
+            region: "us-central1",
+        },
+        async (event) => {
 
-// =============================
-// ⚡ ASSIGN WHEN AGENT BECOMES AVAILABLE
-// =============================
-exports.assignWhenAgentAvailable = onDocumentUpdated(
-    {
-        document: "agents/{agentId}",
-        region: "us-central1",
-    },
-    async (event) => {
-        try {
-            const before = event.data.before.data();
-            const after = event.data.after.data();
+            const before =
+                event.data.before.data();
 
-            if (!before || !after) return;
+            const after =
+                event.data.after.data();
 
-            // trigger only when agent becomes available
-            if (before.isAvailable === true || after.isAvailable === false) return;
-
-            const agentId = event.params.agentId;
-            const agentData = after;
-
-            console.log("Agent became available:", agentId);
-
-            // find waiting booking
-            const bookingsSnapshot = await admin.firestore()
-                .collection("bookings")
-                .where("status", "==", "searching_agent")
-                .where("serviceId", "in", agentData.services || [])
-                .limit(1)
-                .get();
-
-            if (bookingsSnapshot.empty) {
-                console.log("No waiting bookings");
+            if (
+                before.isAvailable === after.isAvailable
+            ) {
                 return;
             }
 
-            const bookingDoc = bookingsSnapshot.docs[0];
-            const bookingId = bookingDoc.id;
+            if (after.isAvailable !== true) {
+                return;
+            }
 
-            const otp = Math.floor(1000 + Math.random() * 9000);
+            console.log(
+                "Agent became available"
+            );
 
-            await admin.firestore()
-                .collection("bookings")
-                .doc(bookingId)
-                .update({
-                    agentId,
-                    agentName: agentData.name || "",
-                    agentPhone: agentData.phone || "",
-                    status: "assigned",
-                    otp: otp.toString(),
-                });
+            await assignWaitingBookings();
 
-            await admin.firestore()
-                .collection("agents")
-                .doc(agentId)
-                .update({
-                    isAvailable: false,
-                });
+        });
 
-            console.log("Assigned booking to available agent");
-        } catch (error) {
-            console.error("Assign on availability error:", error);
+
+function shouldAssignNow(booking) {
+
+    if (!booking.serviceDate) {
+        return true;
+    }
+
+    const serviceDate = booking.serviceDate.toDate();
+
+    const now = new Date();
+
+    const diffHours =
+        (serviceDate.getTime() - now.getTime()) / 3600000;
+
+    // Assign only within next 24 hours
+    return diffHours <= 24;
+}
+
+async function hasTimeConflict(agentId, booking) {
+
+    const snapshot = await admin.firestore()
+        .collection("bookings")
+        .where("agentId", "==", agentId)
+        .where("serviceDate", "==", booking.serviceDate)
+        .where("timeSlot", "==", booking.timeSlot)
+        .where("status", "in", [
+            "assigned",
+            "accepted",
+            "on_the_way",
+            "arrived",
+            "in_progress",
+            "payment",
+        ])
+        .limit(1)
+        .get();
+
+    return !snapshot.empty;
+}
+
+// =============================
+// ⚡ ASSIGN WAITING BOOKINGS WHEN AGENT BECOMES AVAILABLE
+// =============================
+async function assignWaitingBookings() {
+
+    const snapshot = await admin.firestore()
+        .collection("bookings")
+        .where("status", "==", "searching_agent")
+        .orderBy("createdAt", "asc")
+        .get();
+
+    if (snapshot.empty) {
+
+        console.log("No waiting bookings");
+
+        return;
+    }
+
+    for (const doc of snapshot.docs) {
+
+        const booking = doc.data();
+
+        // Skip future bookings
+        if (!shouldAssignNow(booking)) {
+
+            continue;
         }
-    },
-);
 
+        try {
+
+            await assignAgent(
+                doc.id,
+                booking,
+            );
+
+        } catch (e) {
+
+            console.error(
+                "Assignment failed:",
+                doc.id,
+                e,
+            );
+        }
+    }
+}
+
+exports.retryWaitingBookings =
+    onSchedule(
+        {
+            schedule: "every 5 minutes",
+            region: "us-central1",
+            timeZone: "Asia/Kolkata",
+        },
+        async () => {
+
+            console.log(
+                "Retry waiting bookings..."
+            );
+
+            await assignWaitingBookings();
+
+        });
 
 // =============================
 // 🧠 CORE ASSIGN FUNCTION
 // =============================
 async function assignAgent(bookingId, booking) {
+
+    if (!shouldAssignNow(booking)) {
+
+        console.log(
+            "Future booking. Skip assignment:",
+            bookingId,
+        );
+
+        return;
+    }
+
     const serviceId = booking.serviceId;
 
     const agentsSnapshot = await admin.firestore()
@@ -609,72 +702,170 @@ async function assignAgent(bookingId, booking) {
         .get();
 
     if (agentsSnapshot.empty) {
-        console.log("No agents available");
+
+        console.log("No available agents");
 
         await admin.firestore()
             .collection("bookings")
             .doc(bookingId)
             .update({
+
                 status: "searching_agent",
+
+                retryCount:
+                    FieldValue.increment(1),
+
+                lastRetryAt:
+                    FieldValue.serverTimestamp(),
+
             });
 
         return;
     }
 
-    // ✅ SORT agents by ID (stable order)
-    const agents = agentsSnapshot.docs.sort((a, b) => a.id.localeCompare(b.id));
+    const settingsRef =
+        admin.firestore()
+            .collection("settings")
+            .doc("agent_assignment");
 
-    // 🔁 GET LAST ASSIGNED AGENT ID
-    const settingsRef = admin.firestore().collection("settings").doc("agent_assignment");
-    const settingsSnap = await settingsRef.get();
+    const settings =
+        await settingsRef.get();
 
     let lastAgentId = null;
 
-    if (settingsSnap.exists) {
-        lastAgentId = settingsSnap.data().lastAgentId || null;
+    if (settings.exists) {
+
+        lastAgentId =
+            settings.data().lastAgentId || null;
     }
 
-    // 🔁 FIND NEXT AGENT
-    let nextAgent = agents[0]; // default
+    const agents =
+        agentsSnapshot.docs.sort(
+            (a, b) => a.id.localeCompare(b.id),
+        );
+
+    let startIndex = 0;
 
     if (lastAgentId) {
-        const currentIndex = agents.findIndex((a) => a.id === lastAgentId);
 
-        if (currentIndex !== -1) {
-            const nextIndex = (currentIndex + 1) % agents.length;
-            nextAgent = agents[nextIndex];
+        const index =
+            agents.findIndex(
+                (a) => a.id === lastAgentId,
+            );
+
+        if (index !== -1) {
+
+            startIndex =
+                (index + 1) % agents.length;
         }
     }
 
-    const agentDoc = nextAgent;
-    const agentData = agentDoc.data();
+    let selectedAgent = null;
 
-    // 💾 SAVE LAST ASSIGNED AGENT ID
-    await settingsRef.set({
-        lastAgentId: agentDoc.id,
-    }, { merge: true });
+    for (let i = 0; i < agents.length; i++) {
 
-    const otp = Math.floor(1000 + Math.random() * 9000);
+        const agent =
+            agents[(startIndex + i) % agents.length];
+
+        const conflict =
+            await hasTimeConflict(
+                agent.id,
+                booking,
+            );
+
+        if (!conflict) {
+
+            selectedAgent = agent;
+
+            break;
+        }
+    }
+
+    if (!selectedAgent) {
+
+        console.log(
+            "All agents busy in same slot",
+        );
+
+        await admin.firestore()
+            .collection("bookings")
+            .doc(bookingId)
+            .update({
+
+                status: "searching_agent",
+
+                retryCount:
+                    FieldValue.increment(1),
+
+                lastRetryAt:
+                    FieldValue.serverTimestamp(),
+
+            });
+
+        return;
+    }
+
+    const otp =
+        Math.floor(
+            1000 +
+            Math.random() * 9000,
+        ).toString();
+
+    const agent =
+        selectedAgent.data();
 
     await admin.firestore()
         .collection("bookings")
         .doc(bookingId)
         .update({
-            agentId: agentDoc.id,
-            agentName: agentData.name || "",
-            agentPhone: agentData.phone || "",
-            status: "assigned",
-            otp: otp.toString(),
+
+            agentId:
+                selectedAgent.id,
+
+            agentName:
+                agent.name || "",
+
+            agentPhone:
+                agent.phone || "",
+
+            status:
+                "assigned",
+
+            otp,
+
+            assignedAt:
+                FieldValue.serverTimestamp(),
+
         });
 
     await admin.firestore()
         .collection("agents")
-        .doc(agentDoc.id)
+        .doc(selectedAgent.id)
         .update({
+
             isAvailable: false,
+
+            currentBookingId:
+                bookingId,
+
         });
 
-    console.log("Agent assigned (stable rotation):", agentDoc.id);
+    await settingsRef.set({
+
+        lastAgentId:
+            selectedAgent.id,
+
+    }, {
+
+        merge: true,
+
+    });
+
+    console.log(
+        "Assigned:",
+        bookingId,
+        selectedAgent.id,
+    );
 }
 
 
@@ -937,8 +1128,9 @@ async function sendNotification(
     userId,
     title,
     body,
-    notificationType = "bookingUpdates",
-    bookingId = "",
+    notificationType = "booking_update",
+    actionId = "",
+    actionType = "booking_details",
 ) {
 
     try {
@@ -972,11 +1164,11 @@ async function sendNotification(
                 title,
                 body,
 
-                type: "booking",
+                type: notificationType,
 
-                actionType: "booking_details",
+                actionType,
 
-                actionId: bookingId || "",
+                actionId,
 
                 isRead: false,
 
@@ -1071,9 +1263,8 @@ async function sendNotification(
             data: {
                 title,
                 body,
-                type: "booking_update",
-                bookingId:
-                    String(bookingId || ""),
+                type: notificationType,
+                serviceId: String(actionId),
             },
 
             android: {
@@ -1141,21 +1332,18 @@ async function sendNotification(
     }
 }
 
-const {
-    onSchedule,
-} = require("firebase-functions/v2/scheduler");
 exports.sendRecurringServiceReminders =
     onSchedule(
         {
-            schedule: "every day 10:00",
-            //schedule: "every 5 minutes",
+            // schedule: "every day 10:00",
+            //            schedule: "every 5 minutes",
+            schedule: "every 30 minutes",
             timeZone: "Asia/Kolkata",
             region: "us-central1",
         },
         async () => {
 
             const db = admin.firestore();
-
             const now = admin.firestore.Timestamp.now();
 
             /// GET ACTIVE REMINDERS
@@ -1239,72 +1427,62 @@ exports.sendRecurringServiceReminders =
                             body = `Book your ${reminder.serviceName} service again.`;
                     }
 
-                    /// SEND PUSH
-                    await admin.messaging()
-                        .sendEachForMulticast({
+                    await sendNotification(
 
-                            tokens,
-                            notification: {
-                                title,
-                                body,
-                            },
+                        reminder.userId,
 
-                            data: {
-                                type: "service_reminder",
-                                serviceId:
-                                    String(
-                                        reminder.serviceId || "",
-                                    ),
-                                click_action: "FLUTTER_NOTIFICATION_CLICK",
-                            },
+                        title,
 
-                            android: {
-                                priority: "high",
-                                notification: {
-                                    channelId: "reminder_channel",
-                                    sound: "booking_notification",
-                                    priority: "max",
-                                    defaultVibrateTimings: true,
-                                    visibility: "public",
-                                    color: "#FF8A00",
-                                    icon: "ic_launcher",
-                                },
-                            },
-                        });
+                        body,
 
-                    /// SAVE IN-APP NOTIFICATION
-                    await db
-                        .collection("users")
-                        .doc(reminder.userId)
-                        .collection("notifications")
-                        .add({
+                        "serviceReminder",
 
-                            title,
-                            body,
+                        reminder.serviceId,
 
-                            type: "service_reminder",
+                        "service_details",
 
-                            actionType: "service_details",
-
-                            actionId:
-                                reminder.serviceId || "",
-
-                            isRead: false,
-
-                            createdAt:
-                                admin.firestore.FieldValue.serverTimestamp(),
-                        });
+                    );
 
                     /// UPDATE REMINDER
+                    const intervalDays = Number(reminder.intervalDays || 30);
+
+                    const nextDate =
+                        new Date(
+                            reminder.nextReminderDate
+                                .toDate()
+                                .getTime() +
+                            intervalDays *
+                            24 *
+                            60 *
+                            60 *
+                            1000,
+                        );
+
                     await doc.ref.update({
 
-                        notificationSent: true,
+                        notificationSent: false,
+
+                        nextReminderDate:
+                            admin.firestore.Timestamp.fromDate(
+                                nextDate,
+                            ),
 
                         lastNotificationAt:
-                            admin.firestore.FieldValue.serverTimestamp(),
+                            FieldValue.serverTimestamp(),
+
                     });
 
-                    console.log("Reminder sent");
+                    console.log({
+
+                        reminderId: doc.id,
+
+                        user: reminder.userId,
+
+                        service: reminder.serviceName,
+
+                        nextReminder: nextDate,
+
+                    });
 
                 } catch (e) {
                     console.error(e);
