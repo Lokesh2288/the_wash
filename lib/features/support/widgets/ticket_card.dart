@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:the_wash/models/support_ticket_model.dart';
+import '../theme/support_theme.dart';
 import 'ticket_status_chip.dart';
 import 'ticket_priority_chip.dart';
 
@@ -19,54 +20,41 @@ class TicketCard extends StatelessWidget {
     this.showPriority = true,
   });
 
-  static const Color _primary = Color(0xFFFF8A00);
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      // margin: const EdgeInsets.symmetric(
-      //   horizontal: 16,
-      //   vertical: 6,
-      // ),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        // border: Border.all(
-        //   color: const Color(0xEFEFEF80),
-        //   width: 1.2,
-        // ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: SupportColors.card,
+        borderRadius: SupportRadius.md,
+        border: Border.all(
+          color: SupportColors.divider,
+          width: 1,
+        ),
+        boxShadow: SupportShadows.card,
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: SupportRadius.md,
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: SupportSpacing.card,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
 
-                /// Top Bar: Ticket ID, Category & Status Badge
+                /// Top Row: Ticket ID, Category & Status Badge
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Category & ID Pill
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _primary.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(8),
+                        color: SupportColors.primary.withOpacity(0.10),
+                        borderRadius: SupportRadius.xs,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -74,33 +62,33 @@ class TicketCard extends StatelessWidget {
                           const Icon(
                             Icons.confirmation_number_outlined,
                             size: 14,
-                            color: _primary,
+                            color: SupportColors.primary,
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            "#${ticket.ticketNumber}",
-                            style: const TextStyle(
-                              color: _primary,
+                            '#${ticket.ticketNumber}',
+                            style: SupportTextStyles.caption.copyWith(
+                              color: SupportColors.primary,
                               fontWeight: FontWeight.w700,
-                              fontSize: 12,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: SupportSpacing.sm),
                     Expanded(
                       child: Text(
                         ticket.category,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 13,
+                        style: SupportTextStyles.caption.copyWith(
+                          fontSize: 12.5,
+                          color: SupportColors.textSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
+                    const SizedBox(width: SupportSpacing.sm),
                     TicketStatusChip(
                       status: ticket.status,
                       compact: true,
@@ -108,16 +96,16 @@ class TicketCard extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: SupportSpacing.sm + 4),
 
-                /// Subject Title
+                /// Subject
                 Text(
                   ticket.subject,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1F2937), // Dark slate text
-                    height: 1.2,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SupportTextStyles.subtitle.copyWith(
+                    fontSize: 15.5,
+                    height: 1.25,
                   ),
                 ),
 
@@ -128,25 +116,23 @@ class TicketCard extends StatelessWidget {
                   ticket.description,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 13,
+                  style: SupportTextStyles.body.copyWith(
+                    fontSize: 13.5,
                     height: 1.4,
                   ),
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: SupportSpacing.sm + 6),
 
-                /// Divider line for subtle structural separation
-                Divider(
+                const Divider(
                   height: 1,
                   thickness: 1,
-                  color: Colors.grey.shade100,
+                  color: SupportColors.divider,
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: SupportSpacing.sm + 2),
 
-                /// Bottom Metadata Footer
+                /// Footer Metadata
                 Row(
                   children: [
                     if (showBooking && ticket.bookingNumber != null) ...[
@@ -156,30 +142,29 @@ class TicketCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(6),
+                          color: SupportColors.background,
+                          borderRadius: SupportRadius.xs,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.receipt_long_rounded,
-                              size: 14,
-                              color: Colors.grey.shade700,
+                              size: 13,
+                              color: SupportColors.textSecondary,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               ticket.bookingNumber!,
-                              style: TextStyle(
-                                fontSize: 12,
+                              style: SupportTextStyles.caption.copyWith(
+                                color: SupportColors.textPrimary,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade800,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: SupportSpacing.sm),
                     ],
 
                     if (showPriority)
@@ -192,22 +177,21 @@ class TicketCard extends StatelessWidget {
 
                     if (ticket.createdAt != null)
                       Text(
-                        DateFormat("dd MMM yyyy").format(
+                        DateFormat('dd MMM yyyy').format(
                           ticket.createdAt!.toDate(),
                         ),
-                        style: TextStyle(
-                          color: Colors.grey.shade500,
-                          fontSize: 12,
+                        style: SupportTextStyles.caption.copyWith(
+                          color: SupportColors.textHint,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
 
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 2),
 
-                    Icon(
+                    const Icon(
                       Icons.chevron_right_rounded,
                       size: 18,
-                      color: Colors.grey.shade400,
+                      color: SupportColors.textHint,
                     ),
                   ],
                 ),

@@ -1,0 +1,21 @@
+{
+  "@@locale": "hi",
+
+  "appName": "द वॉश",
+  "settings": "सेटिंग्स",
+  "language": "भाषा",
+  "changeLanguage": "भाषा बदलें",
+  "selectLanguage": "अपनी पसंदीदा भाषा चुनें",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "सहेजें",
+  "cancel": "रद्द करें",
+  "home": "होम",
+  "bookings": "मेरी बुकिंग",
+  "profile": "प्रोफाइल",
+  "bookNow": "अभी बुक करें",
+  "services": "सेवाएं",
+  "notifications": "सूचनाएं",
+  "helpSupport": "सहायता और सपोर्ट",
+  "logout": "लॉग आउट"
+}

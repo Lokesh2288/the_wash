@@ -9,14 +9,20 @@ class NotificationSettingsScreen extends StatelessWidget {
     super.key,
   });
 
+  static const Color _primaryOrange = Color(0xFFFF5500);
+  static const Color _primaryOrangeSoft = Color(0xFFFFF2EC);
+  static const Color _bgSurface = Color(0xFFF8F9FA);
+  static const Color _inkDark = Color(0xFF1C1C1C);
+  static const Color _mutedText = Color(0xFF696969);
+  static const Color _borderColor = Color(0xFFE5E7EB);
+
   Widget _sectionDivider() {
     return const Divider(
       height: 1,
-      thickness: 0.5,
-      indent: 56,
-      // Inset to align under text, past icon
+      thickness: 1,
+      indent: 62,
       endIndent: 16,
-      color: Color(0xFFF3F4F6),
+      color: _borderColor,
     );
   }
 
@@ -28,7 +34,7 @@ class NotificationSettingsScreen extends StatelessWidget {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: Color(0xFF8E8E93),
+          color: _mutedText,
           letterSpacing: 0.8,
         ),
       ),
@@ -39,13 +45,13 @@ class NotificationSettingsScreen extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEEEEE), width: 0.8),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _borderColor, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.025),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -55,78 +61,88 @@ class NotificationSettingsScreen extends StatelessWidget {
     );
   }
 
-  /// Modernized In-Line Toggle Switch with Icon & Premium Styling
+  /// Modernized In-Line Toggle Switch with Icon & Theme Styling
   Widget _buildModernToggleTile({
     required String title,
     required String subtitle,
     required IconData icon,
     required bool value,
     required ValueChanged<bool> onChanged,
-    Color iconBackgroundColor = const Color(0xFFF3F4F6),
-    Color iconColor = const Color(0xFF1F2937),
+    Color iconBackgroundColor = _bgSurface,
+    Color iconColor = _inkDark,
   }) {
-    return InkWell(
-      onTap: () => onChanged(!value),
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            // Leading Rounded Icon Badge
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconBackgroundColor,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: iconColor,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF111827),
-                      letterSpacing: -0.2,
-                    ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: value && iconBackgroundColor == _bgSurface
+                      ? _primaryOrangeSoft
+                      : iconBackgroundColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: value && iconBackgroundColor == _bgSurface
+                        ? _primaryOrange.withValues(alpha: 0.25)
+                        : _borderColor,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF6B7280),
-                      height: 1.3,
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: value && iconColor == _inkDark
+                      ? _primaryOrange
+                      : iconColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: _inkDark,
+                        letterSpacing: -0.2,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: _mutedText,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            // Minimalist Adaptive Switch
-            Transform.scale(
-              scale: 0.85,
-              child: Switch.adaptive(
-                value: value,
-                activeColor: Colors.white,
-                activeTrackColor: const Color(0xFF424242),
-                inactiveThumbColor: Colors.white,
-                inactiveTrackColor: const Color(0xFFE5E7EB),
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                onChanged: onChanged,
+              const SizedBox(width: 10),
+              Transform.scale(
+                scale: 0.85,
+                child: Switch.adaptive(
+                  value: value,
+                  activeColor: Colors.white,
+                  activeTrackColor: _primaryOrange,
+                  inactiveThumbColor: Colors.white,
+                  inactiveTrackColor: _borderColor,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onChanged: onChanged,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -137,27 +153,36 @@ class NotificationSettingsScreen extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser!.uid;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: _bgSurface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        scrolledUnderElevation: 0,
+        scrolledUnderElevation: 0.5,
+        surfaceTintColor: Colors.white,
         centerTitle: true,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            size: 18,
-            color: Color(0xFF111827),
+            size: 20,
+            color: _inkDark,
           ),
         ),
         title: const Text(
           "Notification Settings",
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1F2937),
-            letterSpacing: -0.4,
+            fontWeight: FontWeight.w700,
+            color: _inkDark,
+            letterSpacing: -0.2,
+          ),
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: _borderColor,
           ),
         ),
       ),
@@ -171,7 +196,7 @@ class NotificationSettingsScreen extends StatelessWidget {
             return const Center(
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF111827)),
+                valueColor: AlwaysStoppedAnimation<Color>(_primaryOrange),
               ),
             );
           }
@@ -182,27 +207,28 @@ class NotificationSettingsScreen extends StatelessWidget {
             return const Center(
               child: Text(
                 "No settings found",
-                style: TextStyle(color: Color(0xFF6B7280)),
+                style: TextStyle(color: _mutedText),
               ),
             );
           }
 
           final channels = data['channels'] as Map<String, dynamic>? ?? {};
           final types = data['types'] as Map<String, dynamic>? ?? {};
-          final preferences = data['preferences'] as Map<String, dynamic>? ??
-              {};
+          final preferences =
+              data['preferences'] as Map<String, dynamic>? ?? {};
 
           return ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
             children: [
               Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 8, top: 4),
-                child: Text(
+                padding: const EdgeInsets.only(left: 4, bottom: 4, top: 4),
+                child: const Text(
                   "Choose how and when you want to stay updated regarding your bookings and offers.",
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.4,
-                    color: Colors.grey.shade600,
+                    color: _mutedText,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -293,8 +319,8 @@ class NotificationSettingsScreen extends StatelessWidget {
                     title: "Offers & Discounts",
                     subtitle: "Exclusive sales, promos, and tailored deals",
                     icon: Icons.local_offer_outlined,
-                    iconBackgroundColor: const Color(0xFFFFF3E0),
-                    iconColor: const Color(0xFFE65100),
+                    iconBackgroundColor: _primaryOrangeSoft,
+                    iconColor: _primaryOrange,
                     value: types['offers'] ?? true,
                     onChanged: (value) {
                       SettingsService.updateSetting(
@@ -354,7 +380,6 @@ class NotificationSettingsScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
             ],
           );
         },

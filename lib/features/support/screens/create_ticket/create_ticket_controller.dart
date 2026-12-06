@@ -97,6 +97,20 @@ class CreateTicketController {
     }
   }
 
+  SupportTicketPriority _defaultPriorityForCategory(String key) {
+    switch (key) {
+      case 'payment':
+      case 'refund':
+      case 'technician':
+        return SupportTicketPriority.high;
+      case 'booking':
+      case 'service':
+        return SupportTicketPriority.medium;
+      default:
+        return SupportTicketPriority.low;
+    }
+  }
+
   Future<SubmitTicketResult?> submitTicket(BuildContext context) async {
     final category = ref.read(selectedSupportCategoryProvider);
 
@@ -104,7 +118,7 @@ class CreateTicketController {
       return null;
     }
 
-    final priority = ref.read(selectedPriorityProvider);
+    final priority = _defaultPriorityForCategory(category.key);
 
     final ticket = SupportTicketModel.empty().copyWith(
       bookingId: bookingId,
@@ -167,11 +181,6 @@ class CreateTicketController {
     ref
         .read(selectedSupportCategoryProvider.notifier)
         .state = null;
-
-    ref
-        .read(selectedPriorityProvider.notifier)
-        .state =
-        SupportTicketPriority.medium;
   }
 
   //--------------------------------------------------------------------------

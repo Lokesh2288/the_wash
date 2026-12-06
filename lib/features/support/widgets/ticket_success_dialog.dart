@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/support_theme.dart';
+
 class TicketSuccessDialog extends StatelessWidget {
   final String ticketId;
   final String ticketNumber;
@@ -11,184 +13,199 @@ class TicketSuccessDialog extends StatelessWidget {
     super.key,
     required this.ticketId,
     required this.ticketNumber,
-    this.responseTime = "Within 30 minutes",
+    this.responseTime = 'Within 30 minutes',
     this.onViewTickets,
     this.onGoHome,
   });
 
-  static const Color _primaryColor = Color(0xFFFF8A00);
-  static const Color _secondaryColor = Color(0xFFFF5E00);
-  static const Color _secondaryDarkColor = Color(0xFF424242);
-
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: SupportColors.card,
       elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: SupportSpacing.lg,
+        vertical: SupportSpacing.lg,
+      ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: SupportRadius.xl,
+        side: const BorderSide(
+          color: SupportColors.divider,
+          width: 1,
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(SupportSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
 
-            /// Success Icon
+            /// Success Badge
             Container(
-              height: 90,
-              width: 90,
+              height: 76,
+              width: 76,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: const LinearGradient(
                   colors: [
-                    _primaryColor,
-                    _secondaryColor,
+                    SupportColors.primary,
+                    SupportColors.secondary,
                   ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: _primaryColor.withOpacity(.25),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                boxShadow: SupportShadows.primary(SupportColors.primary),
               ),
               child: const Icon(
                 Icons.check_rounded,
                 color: Colors.white,
-                size: 48,
+                size: 40,
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: SupportSpacing.lg),
 
             const Text(
-              "Ticket Submitted",
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            Text(
-              "Your support request has been received successfully.",
+              'Ticket Submitted',
+              style: SupportTextStyles.title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey.shade700,
-                height: 1.5,
-              ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: SupportSpacing.sm),
 
+            const Text(
+              'Your support request has been received and assigned a tracking ID.',
+              textAlign: TextAlign.center,
+              style: SupportTextStyles.body,
+            ),
+
+            const SizedBox(height: SupportSpacing.lg),
+
+            /// Ticket Number Card
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: SupportSpacing.md,
+                vertical: SupportSpacing.md,
+              ),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF4E8),
-                borderRadius: BorderRadius.circular(16),
+                color: SupportColors.primary.withOpacity(0.07),
+                borderRadius: SupportRadius.md,
                 border: Border.all(
-                  color: const Color(0xFFFFD8A8),
+                  color: SupportColors.primary.withOpacity(0.25),
                 ),
               ),
               child: Column(
                 children: [
-                  const Text(
-                    "Ticket Number",
-                    style: TextStyle(
-                      color: Colors.black54,
-                      fontSize: 13,
+                  Text(
+                    'TICKET NUMBER',
+                    style: SupportTextStyles.caption.copyWith(
+                      color: SupportColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
                     ),
                   ),
-
-                  const SizedBox(height: 6),
-
+                  const SizedBox(height: SupportSpacing.xs),
                   SelectableText(
                     ticketNumber,
-                    style: const TextStyle(
+                    style: SupportTextStyles.heading.copyWith(
                       fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: _primaryColor,
-                      letterSpacing: 1,
+                      color: SupportColors.primary,
+                      letterSpacing: 0.8,
                     ),
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: SupportSpacing.md),
 
-            Row(
-              children: [
-                const Icon(
-                  Icons.schedule_rounded,
-                  size: 18,
-                  color: _primaryColor,
-                ),
-
-                const SizedBox(width: 8),
-
-                Expanded(
-                  child: Text(
-                    "Estimated response: $responseTime",
-                    style: TextStyle(
-                      color: Colors.grey.shade700,
+            /// Estimated Response Row
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: SupportSpacing.sm + 4,
+                vertical: SupportSpacing.sm + 2,
+              ),
+              decoration: BoxDecoration(
+                color: SupportColors.background,
+                borderRadius: SupportRadius.sm,
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.schedule_rounded,
+                    size: 18,
+                    color: SupportColors.primary,
+                  ),
+                  const SizedBox(width: SupportSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'Estimated response: $responseTime',
+                      style: SupportTextStyles.caption.copyWith(
+                        color: SupportColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: SupportSpacing.lg),
 
-            SizedBox(
+            /// Primary CTA
+            Container(
               width: double.infinity,
-              child: ElevatedButton(
-                onPressed: onViewTickets,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryColor,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
+              height: 50,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    SupportColors.primary,
+                    SupportColors.secondary,
+                  ],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
                 ),
-                child: const Text(
-                  "Track Ticket",
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
+                borderRadius: SupportRadius.md,
+                boxShadow: SupportShadows.primary(SupportColors.primary),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onViewTickets,
+                  borderRadius: SupportRadius.md,
+                  child: const Center(
+                    child: Text(
+                      'Track Ticket',
+                      style: SupportTextStyles.button,
+                    ),
                   ),
                 ),
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: SupportSpacing.sm + 4),
 
+            /// Secondary CTA
             SizedBox(
               width: double.infinity,
+              height: 48,
               child: OutlinedButton(
                 onPressed: onGoHome,
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  foregroundColor: _secondaryDarkColor,
+                  foregroundColor: SupportColors.textPrimary,
                   side: const BorderSide(
-                    color: _secondaryDarkColor,
+                    color: SupportColors.divider,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
+                    borderRadius: SupportRadius.md,
                   ),
                 ),
-                child: const Text(
-                  "Back to Home",
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
+                child: Text(
+                  'Back to Home',
+                  style: SupportTextStyles.subtitle.copyWith(
+                    fontSize: 15,
                   ),
                 ),
               ),

@@ -2,6 +2,9 @@ import 'dart:math';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../core/services/app_settings_service.dart';
+import '../core/models/tax_calculation.dart';
+import '../core/models/booking_price_breakdown.dart';
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
@@ -10,6 +13,7 @@ import 'address_list_screen.dart';
 import 'booking_screen.dart';
 import 'booking_details_page.dart';
 import 'service_detail_page.dart';
+import 'booking_confirmation_screen.dart';
 
 String generateOtp() {
   final random = Random();
@@ -57,8 +61,9 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
 
   static const Color primaryAccent = Color(0xFF101010);
 
-  // static const Color brandOrange = Color(0xFFFF5E00);
-  static const Color brandOrange = Color(0xFFFF8A00);
+  static const Color brandOrange = Color(0xFFFF5E00);
+
+  // static const Color brandOrange = Color(0xFFFF8A00);
 
   final List<Map<String, dynamic>> slots = [
     {"label": "09:00 AM", "hour": 9},
@@ -82,6 +87,8 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
 
   final promoController = TextEditingController();
   bool applyingPromo = false;
+
+  bool isCreatingBooking = false;
 
   @override
   void initState() {
@@ -645,10 +652,10 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
           ),
 
           Container(
-            padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery
+            padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery
                 .of(context)
                 .padding
-                .bottom + 16),
+                .bottom + 10),
             decoration: BoxDecoration(
               color: Colors.white,
               boxShadow: [
@@ -702,7 +709,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                 Expanded(
                   flex: 6,
                   child: SizedBox(
-                    height: 45,
+                    height: 44,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: canProceed ? brandOrange : Colors
@@ -712,7 +719,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(30)),
                       ),
-                      onPressed: !canProceed
+                      onPressed: !canProceed || isCreatingBooking
                           ? null
                           : () async {
                         if (!isSelectedSlotAvailable()) {
@@ -806,22 +813,56 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                                 : "Booking updated")),
                           );
                         } else {
+                          if (isCreatingBooking) return;
+
+                          setState(() {
+                            isCreatingBooking = true;
+                          });
+
                           try {
                             final bookingId = await createBooking();
+
                             if (!mounted) return;
+
                             Navigator.pushReplacement(
                               context,
-                              MaterialPageRoute(builder: (_) =>
-                                  BookingDetailsPage(bookingId: bookingId)),
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    BookingConfirmationScreen(
+                                      bookingId: bookingId,
+                                    ),
+                              ),
                             );
-                          } catch (e) {
+                          } catch (e, stackTrace) {
                             debugPrint("BOOKING ERROR: $e");
+                            debugPrintStack(stackTrace: stackTrace);
+
+                            if (!mounted) return;
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(e.toString())));
+                              SnackBar(
+                                content: Text("Booking failed: $e"),
+                              ),
+                            );
+                          } finally {
+                            if (mounted) {
+                              setState(() {
+                                isCreatingBooking = false;
+                              });
+                            }
                           }
                         }
                       },
-                      child: Text(
+                      child: isCreatingBooking && widget.bookingId == null
+                          ? const SizedBox(
+                        height: 21,
+                        width: 21,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.3,
+                          color: Colors.white,
+                        ),
+                      )
+                          : Text(
                         widget.bookingId != null
                             ? "Reschedule Now"
                             : "Confirm Booking",
@@ -829,7 +870,6 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                           fontSize: 16,
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
                         ),
                       ),
                     ),
@@ -897,55 +937,57 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       }
     });
 
-    double price = 0;
-    for (var c in categories) {
-      price += (c["price"] * c["qty"]);
-    }
-    double addonsPrice = 0;
-    for (var a in addons) {
-      addonsPrice += (a["price"] * a["qty"]);
-    }
-    double subtotal = price + addonsPrice;
+    final priceBreakdown = BookingPriceBreakdown.calculate(
+      selectedCategories: widget.selectedCategories,
+      categoryPrices: widget.categoryPrices,
+      selectedAddons: widget.selectedAddons,
+      addonsData: widget.addonsData,
+      packageData: widget.packageData,
+      appliedPromo: widget.appliedPromo,
+    );
 
+    final price = priceBreakdown.categorySubtotal;
+    final addonsPrice = priceBreakdown.addonsSubtotal;
+    final originalSubtotal = priceBreakdown.subtotal;
+    final packageDiscount = priceBreakdown.packageDiscount;
     final packageDiscountPercent = toDouble(
-        widget.packageData?["discountPercentage"]);
-    double packageDiscount = 0;
-    if (packageDiscountPercent > 0) {
-      packageDiscount = subtotal * packageDiscountPercent / 100;
-      subtotal -= packageDiscount;
-    }
-
-    double discount = 0;
+      widget.packageData?['discountPercentage'],
+    );
+    final subtotal = priceBreakdown.subtotalAfterPackageDiscount;
+    final discount = priceBreakdown.promoDiscount;
+    final taxableBase = priceBreakdown.payableBeforeTax;
     String? promoCode;
     Map<String, dynamic>? appliedPromo;
 
     if (widget.appliedPromo != null) {
       final promo = widget.appliedPromo!;
-      promoCode = promo["code"];
+      promoCode = promo['code']?.toString();
       appliedPromo = {
-        "code": promo["code"],
-        "title": promo["title"],
-        "discountType": promo["discountType"],
-        "discountValue": promo["discountValue"],
-        "maxDiscount": promo["maxDiscount"],
+        'code': promo['code'],
+        'title': promo['title'],
+        'discountType': promo['discountType'],
+        'discountValue': promo['discountValue'],
+        'maxDiscount': promo['maxDiscount'],
       };
-
-      final discountValue = toDouble(promo["discountValue"]);
-      final maxDiscount = toDouble(promo["maxDiscount"]);
-
-      if (promo["discountType"] == "percentage") {
-        discount = subtotal * (discountValue / 100);
-        if (promo["maxDiscount"] != null) discount = min(discount, maxDiscount);
-      } else {
-        discount = discountValue;
-      }
     }
 
-    double taxableAmount = max(0.0, subtotal - discount);
-    double gst = taxableAmount * 0.18;
-    double cgst = gst / 2;
-    double sgst = gst / 2;
-    double finalAmount = taxableAmount + gst;
+    // Keep the settings snapshot on the booking so historical invoices never
+    // change when an administrator updates tax configuration later.
+    Map<String, dynamic> taxSettings = {};
+    try {
+      taxSettings = await AppSettingsService.instance.getTaxSettings();
+    } catch (e) {
+      debugPrint('Tax settings unavailable; using legacy 18% GST: $e');
+    }
+    final taxCalculation = TaxCalculator.calculate(
+      amount: taxableBase,
+      settings: taxSettings,
+    );
+    final taxableAmount = taxCalculation.taxableAmount;
+    final gst = taxCalculation.gstAmount;
+    final cgst = taxCalculation.cgstAmount;
+    final sgst = taxCalculation.sgstAmount;
+    final finalAmount = taxCalculation.totalAmount;
 
     Map<String, dynamic> address = selectedAddress ?? {};
     GeoPoint? geoPoint = (selectedAddress != null &&
@@ -973,6 +1015,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       "price": price,
       "addonsPrice": addonsPrice,
       "totalAmount": subtotal,
+      "listSubtotal": originalSubtotal,
       "packageDiscount": packageDiscount,
       "packageDiscountPercentage": packageDiscountPercent,
       "discount": discount,
@@ -981,6 +1024,18 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       "gst": gst,
       "cgst": cgst,
       "sgst": sgst,
+      "igst": taxCalculation.igstAmount,
+      "gstPercentage": taxCalculation.gstPercent,
+      "taxEnabled": taxCalculation.taxEnabled,
+      "pricesIncludeTax": taxCalculation.pricesIncludeTax,
+      "taxSettingsSnapshot": {
+        "taxEnabled": taxCalculation.taxEnabled,
+        "gstPercent": taxCalculation.gstPercent,
+        "pricesIncludeTax": taxCalculation.pricesIncludeTax,
+        "cgstPercent": taxSettings['cgstPercent'] ?? taxCalculation.gstPercent / 2,
+        "sgstPercent": taxSettings['sgstPercent'] ?? taxCalculation.gstPercent / 2,
+        "igstPercent": taxSettings['igstPercent'] ?? taxCalculation.gstPercent,
+      },
       "appliedPromo": appliedPromo,
       "promoAppliedAt": appliedPromo != null
           ? FieldValue.serverTimestamp()
@@ -1005,6 +1060,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
       "lastRetryAt": null,
       "review": null,
       "isActive": true,
+      "createdAt": FieldValue.serverTimestamp(),
     });
     return bookingRef.id;
   }

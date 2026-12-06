@@ -13,33 +13,115 @@ class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() =>
-      _NotificationsScreenState();
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  static const int _pageStep = 10;
+  static const Color _primaryOrange = Color(0xFFFF5500);
+  static const Color _primaryOrangeSoft = Color(0xFFFFF2EC);
+  static const Color _bgSurface = Color(0xFFF8F9FA);
+  static const Color _inkDark = Color(0xFF1C1C1C);
+  static const Color _mutedText = Color(0xFF696969);
+  static const Color _borderColor = Color(0xFFE5E7EB);
 
   String selectedFilter = "Today";
+  int _limit = _pageStep;
+
+  void _onFilterChanged(String filter) {
+    setState(() {
+      selectedFilter = filter;
+      _limit = _pageStep;
+    });
+  }
+
+  Future<void> _confirmAndMarkAllRead(String uid) async {
+    final shouldMarkRead = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) =>
+          AlertDialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: _borderColor),
+            ),
+            title: const Text(
+              "Mark all as read?",
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: _inkDark,
+              ),
+            ),
+            content: const Text(
+              "All unread notifications will be marked as read.",
+              style: TextStyle(
+                fontSize: 13.5,
+                color: _mutedText,
+                height: 1.4,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text(
+                  "Cancel",
+                  style: TextStyle(
+                    color: _mutedText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text(
+                  "Mark all read",
+                  style: TextStyle(
+                    color: _primaryOrange,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+    );
+
+    if (shouldMarkRead != true) return;
+
+    final snapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('notifications')
+        .where('isRead', isEqualTo: false)
+        .get();
+
+    final batch = FirebaseFirestore.instance.batch();
+
+    for (var doc in snapshot.docs) {
+      batch.update(doc.reference, {
+        'isRead': true,
+      });
+    }
+
+    await batch.commit();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final uid =
-        FirebaseAuth.instance.currentUser!.uid;
+    final uid = FirebaseAuth.instance.currentUser!.uid;
 
     return Scaffold(
-
-      backgroundColor: Colors.white,
-
+      backgroundColor: _bgSurface,
       appBar: AppBar(
-
         backgroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0.5,
+        surfaceTintColor: Colors.white,
         centerTitle: true,
-
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Colors.black,
+            color: _inkDark,
             size: 20,
           ),
           onPressed: () {
@@ -56,62 +138,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             }
           },
         ),
-
         title: const Text(
           "Notifications",
           style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
+            color: _inkDark,
+            fontWeight: FontWeight.w700,
             fontSize: 18,
+            letterSpacing: -0.2,
           ),
         ),
-
         actions: [
 
-          /// MARK ALL AS READ
+          /// MARK ALL AS READ (WITH CONFIRMATION)
           IconButton(
-
             icon: const Icon(
               Icons.done_all_rounded,
-              color: Colors.black,
+              color: _inkDark,
             ),
-
-            onPressed: () async {
-              final snapshot =
-              await FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(uid)
-                  .collection('notifications')
-                  .where('isRead', isEqualTo: false)
-                  .get();
-
-              final batch =
-              FirebaseFirestore.instance.batch();
-
-              for (var doc in snapshot.docs) {
-                batch.update(doc.reference, {
-                  'isRead': true,
-                });
-              }
-
-              await batch.commit();
-            },
+            onPressed: () => _confirmAndMarkAllRead(uid),
           ),
 
           /// SETTINGS
           IconButton(
-
             icon: const Icon(
               Icons.settings_outlined,
-              color: Colors.black,
+              color: _inkDark,
             ),
-
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) =>
-                  const NotificationSettingsScreen(),
+                  builder: (_) => const NotificationSettingsScreen(),
                 ),
               );
             },
@@ -120,69 +177,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const SizedBox(width: 6),
         ],
       ),
-
       body: Column(
         children: [
 
-          /// FILTERS
+          /// CENTERED PILL FILTERS
           Container(
-
-            height: 46,
-
-            margin: const EdgeInsets.only(
-              top: 8,
-              bottom: 8,
-            ),
-
+            width: double.infinity,
+            color: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
-
-              mainAxisAlignment:
-              MainAxisAlignment.center,
-
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-
                 _FilterChip(
                   title: "Today",
-                  selected:
-                  selectedFilter == "Today",
-
-                  onTap: () {
-                    setState(() {
-                      selectedFilter = "Today";
-                    });
-                  },
+                  selected: selectedFilter == "Today",
+                  onTap: () => _onFilterChanged("Today"),
                 ),
-
-                const SizedBox(width: 10),
-
+                const SizedBox(width: 8),
                 _FilterChip(
                   title: "Yesterday",
-                  selected:
-                  selectedFilter ==
-                      "Yesterday",
-
-                  onTap: () {
-                    setState(() {
-                      selectedFilter =
-                      "Yesterday";
-                    });
-                  },
+                  selected: selectedFilter == "Yesterday",
+                  onTap: () => _onFilterChanged("Yesterday"),
                 ),
-
-                const SizedBox(width: 10),
-
+                const SizedBox(width: 8),
                 _FilterChip(
                   title: "Earlier",
-                  selected:
-                  selectedFilter ==
-                      "Earlier",
-
-                  onTap: () {
-                    setState(() {
-                      selectedFilter =
-                      "Earlier";
-                    });
-                  },
+                  selected: selectedFilter == "Earlier",
+                  onTap: () => _onFilterChanged("Earlier"),
                 ),
               ],
             ),
@@ -191,168 +212,204 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const Divider(
             height: 1,
             thickness: 1,
-            color: Color(0xFFEDEDED),
+            color: _borderColor,
           ),
 
-          /// NOTIFICATIONS
+          /// NOTIFICATIONS (PAGINATED BY 10)
           Expanded(
+            child: Builder(
+              builder: (context) {
+                final now = DateTime.now();
+                final startOfToday = DateTime(now.year, now.month, now.day);
+                final startOfYesterday =
+                startOfToday.subtract(const Duration(days: 1));
 
-            child: StreamBuilder<QuerySnapshot>(
+                final notificationsRef = FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(uid)
+                    .collection('notifications');
 
-              stream: FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(uid)
-                  .collection('notifications')
-                  .orderBy(
-                'createdAt',
-                descending: true,
-              )
-                  .snapshots(),
+                Query<Map<String, dynamic>> query = notificationsRef
+                    .orderBy('createdAt', descending: true);
 
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) {
-                  return const Center(
-                    child:
-                    CircularProgressIndicator(),
+                // Apply the date filter on the server BEFORE limit().
+                // Previously, the screen fetched the latest 10 first and
+                // filtered locally. This hid Yesterday/Earlier items when
+                // the newest 10 notifications were all from Today.
+                if (selectedFilter == "Today") {
+                  query = query.where(
+                    'createdAt',
+                    isGreaterThanOrEqualTo: Timestamp.fromDate(startOfToday),
+                  );
+                } else if (selectedFilter == "Yesterday") {
+                  query = query
+                      .where(
+                    'createdAt',
+                    isGreaterThanOrEqualTo:
+                    Timestamp.fromDate(startOfYesterday),
+                  )
+                      .where(
+                    'createdAt',
+                    isLessThan: Timestamp.fromDate(startOfToday),
+                  );
+                } else {
+                  query = query.where(
+                    'createdAt',
+                    isLessThan: Timestamp.fromDate(startOfYesterday),
                   );
                 }
 
-                final allDocs =
-                    snapshot.data!.docs;
-
-                final now = DateTime.now();
-
-                final filteredDocs =
-                allDocs.where((doc) {
-                  final data =
-                  doc.data()
-                  as Map<String, dynamic>;
-
-                  final createdAt =
-                  (data['createdAt']
-                  as Timestamp?)
-                      ?.toDate();
-
-                  if (createdAt == null) {
-                    return false;
-                  }
-
-                  final difference =
-                      now
-                          .difference(createdAt)
-                          .inDays;
-
-                  if (selectedFilter ==
-                      "Today") {
-                    return difference == 0;
-                  }
-
-                  if (selectedFilter ==
-                      "Yesterday") {
-                    return difference == 1;
-                  }
-
-                  return difference >= 2;
-                }).toList();
-
-                if (filteredDocs.isEmpty) {
-                  return Center(
-
-                    child: Padding(
-
-                      padding:
-                      const EdgeInsets.symmetric(
-                        horizontal: 30,
-                      ),
-
-                      child: Column(
-
-                        mainAxisAlignment:
-                        MainAxisAlignment.center,
-
-                        children: [
-
-                          Icon(
-                            Icons.notifications_none_rounded,
-                            size: 62,
-                            color:
-                            Colors.grey.shade400,
-                          ),
-
-                          const SizedBox(height: 16),
-
-                          Text(
-
-                            "Looks like there's nothing here.",
-
-                            textAlign:
-                            TextAlign.center,
-
-                            style: TextStyle(
-                              fontSize: 15,
-                              color:
-                              Colors.grey.shade600,
-                              fontWeight:
-                              FontWeight.w500,
+                return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: query.limit(_limit).snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'Unable to load notifications. Please check your connection and Firestore permissions.\n\n${snapshot
+                                .error}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: _mutedText,
+                              fontSize: 13,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
+                        ),
+                      );
+                    }
 
-                return ListView.separated(
+                    if (snapshot.connectionState == ConnectionState.waiting &&
+                        !snapshot.hasData) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: _primaryOrange,
+                        ),
+                      );
+                    }
 
-                  padding: const EdgeInsets.only(
-                    top: 8,
-                    bottom: 20,
-                  ),
+                    final fetchedDocs = snapshot.data?.docs ?? [];
+                    final bool hasMoreInDb = fetchedDocs.length >= _limit;
+                    final filteredDocs = fetchedDocs;
 
-                  itemCount: filteredDocs.length,
+                    if (filteredDocs.isEmpty) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 30),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.notifications_none_rounded,
+                                size: 62,
+                                color: Colors.grey.shade400,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                "Looks like there's nothing here.",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  color: Colors.grey.shade600,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
 
-                  separatorBuilder: (_, __) {
-                    return const Divider(
-                      height: 1,
-                      indent: 78,
-                      endIndent: 18,
-                      color: Color(0xFFF0F0F0),
-                    );
-                  },
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                      itemCount: filteredDocs.length + (hasMoreInDb ? 1 : 0),
+                      separatorBuilder: (_, index) {
+                        if (index >= filteredDocs.length - 1) {
+                          return const SizedBox(height: 12);
+                        }
+                        return const SizedBox(height: 10);
+                      },
+                      itemBuilder: (context, index) {
+                        if (index == filteredDocs.length) {
+                          return Center(
+                            child: TextButton(
+                              onPressed: () {
+                                setState(() {
+                                  _limit += _pageStep;
+                                });
+                              },
+                              style: TextButton.styleFrom(
+                                foregroundColor: _primaryOrange,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
+                              ),
+                              child: const Text(
+                                "Load more",
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: _primaryOrange,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
 
-                  itemBuilder: (context, index) {
-                    final doc =
-                    filteredDocs[index];
+                        final doc = filteredDocs[index];
+                        final data = doc.data() as Map<String, dynamic>;
+                        final createdAt = (data['createdAt'] as Timestamp?)
+                            ?.toDate();
+                        final isRead = data['isRead'] ?? false;
 
-                    final data =
-                    doc.data()
-                    as Map<String, dynamic>;
+                        return Slidable(
+                          key: ValueKey(doc.id),
+                          endActionPane: ActionPane(
+                            motion: const StretchMotion(),
+                            children: [
 
-                    final createdAt =
-                    (data['createdAt']
-                    as Timestamp?)
-                        ?.toDate();
+                              /// MARK AS READ
+                              if (!isRead)
+                                SlidableAction(
+                                  onPressed: (_) async {
+                                    await FirebaseFirestore.instance
+                                        .collection('users')
+                                        .doc(uid)
+                                        .collection('notifications')
+                                        .doc(doc.id)
+                                        .update({
+                                      "isRead": true,
+                                    });
+                                  },
+                                  backgroundColor: const Color(0xFFEAF7EE),
+                                  foregroundColor: Colors.green,
+                                  icon: Icons.done_rounded,
+                                  label: 'Read',
+                                ),
 
-                    final isRead =
-                        data['isRead'] ?? false;
-
-                    return Slidable(
-
-                      key: ValueKey(doc.id),
-
-                      endActionPane: ActionPane(
-
-                        motion:
-                        const StretchMotion(),
-
-                        children: [
-
-                          /// MARK AS READ
-                          if (!isRead)
-
-                            SlidableAction(
-
-                              onPressed: (_) async {
+                              /// DELETE
+                              SlidableAction(
+                                onPressed: (_) async {
+                                  await FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(uid)
+                                      .collection('notifications')
+                                      .doc(doc.id)
+                                      .delete();
+                                },
+                                backgroundColor: const Color(0xFFFFF1F1),
+                                foregroundColor: Colors.red,
+                                icon: Icons.delete_outline,
+                                label: 'Delete',
+                              ),
+                            ],
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () async {
+                              if (!isRead) {
                                 await FirebaseFirestore.instance
                                     .collection('users')
                                     .doc(uid)
@@ -361,299 +418,170 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     .update({
                                   "isRead": true,
                                 });
-                              },
+                              }
 
-                              backgroundColor:
-                              const Color(0xFFEAF7EE),
+                              final actionType = data['actionType'] ?? '';
+                              final actionId = data['actionId'] ?? '';
 
-                              foregroundColor:
-                              Colors.green,
-
-                              icon: Icons.done_rounded,
-
-                              label: 'Read',
-                            ),
-
-                          /// DELETE
-                          SlidableAction(
-
-                            onPressed: (_) async {
-                              await FirebaseFirestore.instance
-                                  .collection('users')
-                                  .doc(uid)
-                                  .collection('notifications')
-                                  .doc(doc.id)
-                                  .delete();
-                            },
-
-                            backgroundColor:
-                            const Color(0xFFFFF1F1),
-
-                            foregroundColor:
-                            Colors.red,
-
-                            icon: Icons.delete_outline,
-
-                            label: 'Delete',
-                          ),
-                        ],
-                      ),
-
-                      child: InkWell(
-
-                        onTap: () async {
-                          if (!isRead) {
-                            await FirebaseFirestore
-                                .instance
-                                .collection('users')
-                                .doc(uid)
-                                .collection(
-                                'notifications')
-                                .doc(doc.id)
-                                .update({
-                              "isRead": true,
-                            });
-                          }
-
-                          final actionType =
-                              data['actionType'] ??
-                                  '';
-
-                          final actionId =
-                              data['actionId'] ?? '';
-
-                          if (actionType ==
-                              "booking_details" &&
-                              actionId.isNotEmpty) {
-                            Navigator.push(
-
-                              context,
-
-                              MaterialPageRoute(
-
-                                builder: (_) =>
-                                    BookingDetailsPage(
-                                      bookingId:
-                                      actionId,
-                                    ),
-                              ),
-                            );
-
-                            return;
-                          }
-
-                          if (
-                          actionType ==
-                              "service_details"
-                              &&
-                              actionId.isNotEmpty
-                          ) {
-                            Navigator.push(
-
-                              context,
-
-                              MaterialPageRoute(
-
-                                builder: (_) =>
-                                    ServiceDetailPage(
-
-                                      serviceId:
-                                      actionId,
-                                    ),
-                              ),
-                            );
-
-                            return;
-                          }
-
-                          if (actionType ==
-                              "refer") {
-                            final userDoc =
-                            await FirebaseFirestore
-                                .instance
-                                .collection(
-                                'users')
-                                .doc(uid)
-                                .get();
-
-                            final referralCode =
-                                userDoc.data()?[
-                                'referralCode'] ??
-                                    '';
-
-                            Navigator.push(
-
-                              context,
-
-                              MaterialPageRoute(
-
-                                builder: (_) =>
-                                    ReferAndEarnScreen(
-                                      referralCode:
-                                      referralCode,
-                                    ),
-                              ),
-                            );
-                          }
-                        },
-
-                        child: Container(
-
-                          color: isRead
-                              ? Colors.transparent
-                              : const Color(0xFFE5E4E2),
-
-                          padding:
-                          const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 16,
-                          ),
-
-                          child: Row(
-
-                            crossAxisAlignment:
-                            CrossAxisAlignment
-                                .start,
-
-                            children: [
-
-                              Container(
-
-                                height: 46,
-                                width: 46,
-
-                                decoration:
-                                const BoxDecoration(
-                                  color:
-                                  Color(0xFFF3F0FA),
-                                  shape:
-                                  BoxShape.circle,
-                                ),
-
-                                child: Center(
-
-                                  child: Icon(
-
-                                    _getIcon(
-                                        data['type']),
-
-                                    size: 22,
-
-                                    color:
-                                    const Color(
-                                        0xFFFF8A00),
+                              if (actionType == "booking_details" &&
+                                  actionId.isNotEmpty) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        BookingDetailsPage(
+                                          bookingId: actionId,
+                                        ),
                                   ),
+                                );
+                                return;
+                              }
+
+                              if (actionType == "service_details" &&
+                                  actionId.isNotEmpty) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ServiceDetailPage(
+                                          serviceId: actionId,
+                                        ),
+                                  ),
+                                );
+                                return;
+                              }
+
+                              if (actionType == "refer") {
+                                final userDoc = await FirebaseFirestore.instance
+                                    .collection('users')
+                                    .doc(uid)
+                                    .get();
+
+                                final referralCode =
+                                    userDoc.data()?['referralCode'] ?? '';
+
+                                if (!context.mounted) return;
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        ReferAndEarnScreen(
+                                          referralCode: referralCode,
+                                        ),
+                                  ),
+                                );
+                              }
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: isRead
+                                    ? Colors.white
+                                    : _primaryOrangeSoft,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: isRead
+                                      ? _borderColor
+                                      : _primaryOrange.withValues(alpha: 0.35),
                                 ),
                               ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 13,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
 
-                              const SizedBox(width: 14),
+                                  /// COMPACT ICON BADGE SO TITLE HAS FULL ROOM
+                                  Container(
+                                    height: 34,
+                                    width: 34,
+                                    decoration: BoxDecoration(
+                                      color: isRead ? _bgSurface : Colors.white,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: isRead
+                                            ? _borderColor
+                                            : _primaryOrange.withValues(
+                                            alpha: 0.25),
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        _getIcon(data['type'] ?? ''),
+                                        size: 17,
+                                        color: _primaryOrange,
+                                      ),
+                                    ),
+                                  ),
 
-                              Expanded(
+                                  const SizedBox(width: 10),
 
-                                child: Column(
-
-                                  crossAxisAlignment:
-                                  CrossAxisAlignment
-                                      .start,
-
-                                  children: [
-
-                                    Row(
-
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment
                                           .start,
-
                                       children: [
-
-                                        Expanded(
-
-                                          child: Row(
-
-                                            children: [
-
-                                              Expanded(
-
-                                                child: Text(
-
-                                                  data['title'] ?? '',
-
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow
-                                                      .ellipsis,
-
-                                                  style: TextStyle(
-
-                                                    fontSize: 15,
-
-                                                    fontWeight: FontWeight.w500,
-
-                                                    color: const Color(
-                                                        0xFF1F1F1F),
-                                                  ),
+                                        Row(
+                                          crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                data['title'] ?? '',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: isRead
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w700,
+                                                  color: _inkDark,
                                                 ),
                                               ),
-                                              if (!isRead)
-                                                Container(
-
-                                                  width: 8,
-                                                  height: 8,
-
-                                                  margin: const EdgeInsets.only(
-                                                    right: 8,
-                                                  ),
-
-                                                  decoration: const BoxDecoration(
-                                                    color: Color(0xFF22C55E),
-                                                    shape: BoxShape.circle,
-                                                  ),
+                                            ),
+                                            if (!isRead)
+                                              Container(
+                                                width: 7,
+                                                height: 7,
+                                                margin: const EdgeInsets.only(
+                                                  left: 6,
                                                 ),
-                                            ],
-                                          ),
+                                                decoration: const BoxDecoration(
+                                                  color: _primaryOrange,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              createdAt != null
+                                                  ? timeago.format(createdAt)
+                                                  : '',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: _mutedText,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-
-                                        const SizedBox(
-                                            width: 10),
-
+                                        const SizedBox(height: 5),
                                         Text(
-
-                                          createdAt != null
-                                              ? timeago.format(
-                                              createdAt)
-                                              : '',
-
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: Colors
-                                                .grey
-                                                .shade500,
+                                          data['body'] ?? '',
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            height: 1.4,
+                                            color: _mutedText,
                                           ),
                                         ),
                                       ],
                                     ),
-
-                                    const SizedBox(
-                                        height: 6),
-
-                                    Text(
-
-                                      data['body'] ?? '',
-
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        height: 1.45,
-                                        color: Colors
-                                            .grey
-                                            .shade700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     );
                   },
                 );
@@ -669,19 +597,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     switch (type) {
       case "booking":
         return Icons.calendar_month_outlined;
-
       case "offer":
         return Icons.local_offer_outlined;
-
       case "wallet":
         return Icons.account_balance_wallet_outlined;
-
       case "payment":
         return Icons.payments_outlined;
-
       case "reminder":
         return Icons.notifications_active_outlined;
-
       default:
         return Icons.notifications_none_rounded;
     }
@@ -689,6 +612,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 }
 
 class _FilterChip extends StatelessWidget {
+  static const Color _primaryOrange = Color(0xFFFF5500);
+  static const Color _bgSurface = Color(0xFFF8F9FA);
+  static const Color _inkDark = Color(0xFF1C1C1C);
+  static const Color _borderColor = Color(0xFFE5E7EB);
 
   final String title;
   final bool selected;
@@ -702,43 +629,27 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-
-      onTap: onTap,
-
-      child: Container(
-
-        padding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 10,
-        ),
-
-        decoration: BoxDecoration(
-
-          color: selected
-              ? const Color(0xFF1E1A23)
-              : const Color(0xFFF0F0F5),
-
-          borderRadius:
-          BorderRadius.circular(20),
-        ),
-
-        child: Text(
-
-          title,
-
-          style: TextStyle(
-
-            fontSize: 12,
-
-            fontWeight: FontWeight.w500,
-
-            color: selected
-                ? Colors.white
-                : Colors.black87,
-          ),
+    return ChoiceChip(
+      label: Text(
+        title,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: selected ? Colors.white : _inkDark,
         ),
       ),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      selectedColor: _primaryOrange,
+      backgroundColor: _bgSurface,
+      side: BorderSide(
+        color: selected ? _primaryOrange : _borderColor,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(999),
+      ),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
     );
   }
 }

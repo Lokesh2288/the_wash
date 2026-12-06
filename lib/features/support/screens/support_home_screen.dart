@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:the_wash/models/support_settings_model.dart';
 import 'package:the_wash/providers/support_settings_provider.dart';
 
+import 'package:the_wash/widgets/support_home_heade_widget.dart';
+
 import 'package:the_wash/features/support/screens/create_ticket/create_ticket_screen.dart';
 import 'package:the_wash/features/support/screens/faq_screen.dart';
 import 'package:the_wash/features/support/screens/my_tickets/my_tickets_screen.dart';
@@ -91,8 +93,9 @@ class SupportHomeScreen extends ConsumerWidget {
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FA),
           appBar: AppBar(
-            backgroundColor: const Color(0xFFF2F2F2),
+            backgroundColor: const Color(0xFFFFFFFF),
             elevation: 0,
+            centerTitle: true,
             scrolledUnderElevation: 0,
             title: const Text(
               'Support Center',
@@ -103,98 +106,33 @@ class SupportHomeScreen extends ConsumerWidget {
                 letterSpacing: -0.4,
               ),
             ),
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+              onPressed: () => Navigator.pop(context),
+            ),
           ),
           body: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              // Modern Dark Hero Header
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF121212),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -20,
-                      top: -20,
-                      child: Container(
-                        width: 120,
-                        height: 120,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFFF5E00).withOpacity(0.15),
-                        ),
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: settings.isSupportOnline
-                                ? Colors.green
-                                : Colors.red,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Text(
-                            settings.isSupportOnline
-                                ? "Support Online"
-                                : "Support Offline",
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.headset_mic_rounded,
-                            color: Colors.white,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          settings.supportTitle,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 24,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          settings.supportDescription,
-                          style: TextStyle(
-                            color: Colors.grey.shade400,
-                            fontSize: 14,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              // Modern Hero Header
+              ModernNudeCard(
+                tag: settings.isSupportOnline
+                    ? "Support Online"
+                    : "Support Offline",
+                isTagActive: settings.isSupportOnline,
+                title: settings.supportTitle,
+                description: settings.supportDescription,
+                // extraContent: Row(
+                //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                //   children: const [
+                //     Text(
+                //       'Date: 24 Oct 2026',
+                //       style: TextStyle(color: Color(0xFF7A7571), fontSize: 12),
+                //     ),
+                //     Icon(Icons.arrow_forward_ios_rounded, size: 14,
+                //         color: Color(0xFF7A7571)),
+                //   ],
+                // ),
               ),
 
               const SizedBox(height: 16),
@@ -206,15 +144,11 @@ class SupportHomeScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.03),
-                      blurRadius: 12,
-                      offset: const Offset(0, 2),
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
                     ),
                   ],
-                  border: Border.all(
-                    color: Colors.grey.shade200,
-                    width: 1,
-                  ),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -229,7 +163,7 @@ class SupportHomeScreen extends ConsumerWidget {
                         ),
                         child: Icon(
                           Icons.schedule_rounded,
-                          color: Colors.grey.shade700,
+                          color: const Color(0xFF424242),
                           size: 20,
                         ),
                       ),
@@ -241,8 +175,8 @@ class SupportHomeScreen extends ConsumerWidget {
                             const Text(
                               "Working Hours",
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
                                 color: Colors.black87,
                               ),
                             ),
@@ -251,8 +185,9 @@ class SupportHomeScreen extends ConsumerWidget {
                               "${settings.workingHours} • ${settings
                                   .responseTime}",
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 color: Colors.grey.shade600,
+                                height: 1.4,
                               ),
                             ),
                           ],
@@ -294,11 +229,9 @@ class SupportHomeScreen extends ConsumerWidget {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
-                          blurRadius: 12,
-                          offset: const Offset(0, 2),
-                        ),
+                        BoxShadow(color: Colors.black.withOpacity(0.08),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10))
                       ],
                       border: Border.all(
                         color: Colors.grey.shade200,
@@ -400,16 +333,10 @@ class SupportHomeScreen extends ConsumerWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
+                    BoxShadow(color: Colors.black.withOpacity(0.08),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10))
                   ],
-                  border: Border.all(
-                    color: Colors.grey.shade200,
-                    width: 1,
-                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -425,7 +352,7 @@ class SupportHomeScreen extends ConsumerWidget {
                         const Text(
                           "Need Immediate Help?",
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                             fontSize: 16,
                             color: Colors.black87,
                           ),
@@ -477,14 +404,14 @@ class SupportHomeScreen extends ConsumerWidget {
                                 Color(0xFFFF5E00),
                               ],
                             ),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(30),
                           ),
                           child: const Center(
                             child: Text(
                               "Contact Support Now",
                               style: TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                                 color: Colors.white,
                               ),
                             ),

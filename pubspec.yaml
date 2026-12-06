@@ -11,6 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
 
+  flutter_localizations:
+    sdk: flutter
+
   numberpicker: ^2.1.2
 
   google_fonts: ^6.3.0
@@ -52,7 +55,7 @@ dependencies:
 
   internet_connection_checker_plus: ^2.5.2
 
-  shared_preferences: ^2.2.2
+  shared_preferences: ^2.5.3
   #  flutter_branch_sdk: ^7.3.0
 
   # Image upload Feature
@@ -101,6 +104,7 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
 
 flutter:
+  generate: true
   uses-material-design: true
   fonts:
     - family: Montserrat

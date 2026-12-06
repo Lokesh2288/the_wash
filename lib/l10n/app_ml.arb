@@ -1,0 +1,20 @@
+{
+  "@@locale": "ml",
+  "appName": "ദ വാഷ്",
+  "settings": "ക്രമീകരണങ്ങൾ",
+  "language": "ഭാഷ",
+  "changeLanguage": "ഭാഷ മാറ്റുക",
+  "selectLanguage": "നിങ്ങളുടെ ഇഷ്ടഭാഷ തിരഞ്ഞെടുക്കുക",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "സേവ് ചെയ്യുക",
+  "cancel": "റദ്ദാക്കുക",
+  "home": "ഹോം",
+  "bookings": "എന്റെ ബുക്കിംഗുകൾ",
+  "profile": "പ്രൊഫൈൽ",
+  "bookNow": "ഇപ്പോൾ ബുക്ക് ചെയ്യുക",
+  "services": "സേവനങ്ങൾ",
+  "notifications": "അറിയിപ്പുകൾ",
+  "helpSupport": "സഹായവും പിന്തുണയും",
+  "logout": "ലോഗ് ഔട്ട്"
+}

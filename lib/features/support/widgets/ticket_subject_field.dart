@@ -23,42 +23,49 @@ class TicketSubjectField extends StatelessWidget {
       valueListenable: controller,
       builder: (context, value, _) {
         final remaining =
-        SupportValidators.remainingSubjectCharacters(
-          value.text,
-        );
-
+        SupportValidators.remainingSubjectCharacters(value.text);
         final exceeded = remaining < 0;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              "Subject",
-              style: SupportTextStyles.heading,
+            const Text(
+              'Subject',
+              style: SupportTextStyles.subtitle,
             ),
-
             const SizedBox(height: SupportSpacing.sm),
-
             TextFormField(
               controller: controller,
               enabled: enabled,
-              validator:
-              SupportValidators.validateSubject,
+              validator: SupportValidators.validateSubject,
               textInputAction: TextInputAction.next,
               maxLength: _maxLength,
               onChanged: onChanged,
+              style: SupportTextStyles.body.copyWith(
+                color: SupportColors.textPrimary,
+              ),
               decoration: InputDecoration(
-                hintText:
-                "Enter a short summary of your issue",
+                hintText: 'Enter a short summary of your issue',
+                hintStyle: SupportTextStyles.body.copyWith(
+                  color: SupportColors.textHint,
+                ),
                 prefixIcon: const Icon(
                   Icons.subject_rounded,
+                  size: 20,
                   color: SupportColors.primary,
                 ),
-                counterText: "",
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: SupportSpacing.md,
+                  vertical: 14,
+                ),
+                counterText: '',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: SupportColors.card,
                 border: OutlineInputBorder(
                   borderRadius: SupportRadius.md,
+                  borderSide: const BorderSide(
+                    color: SupportColors.divider,
+                  ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: SupportRadius.md,
@@ -70,7 +77,7 @@ class TicketSubjectField extends StatelessWidget {
                   borderRadius: SupportRadius.md,
                   borderSide: const BorderSide(
                     color: SupportColors.primary,
-                    width: 2,
+                    width: 1.75,
                   ),
                 ),
                 errorBorder: OutlineInputBorder(
@@ -83,24 +90,29 @@ class TicketSubjectField extends StatelessWidget {
                   borderRadius: SupportRadius.md,
                   borderSide: const BorderSide(
                     color: SupportColors.danger,
-                    width: 2,
+                    width: 1.75,
                   ),
                 ),
               ),
             ),
-
             const SizedBox(height: 6),
-
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                "$remaining / $_maxLength",
-                style: SupportTextStyles.caption.copyWith(
-                  color: exceeded
-                      ? SupportColors.danger
-                      : SupportColors.textHint,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Min 5 characters',
+                  style: SupportTextStyles.caption,
                 ),
-              ),
+                Text(
+                  '$remaining / $_maxLength',
+                  style: SupportTextStyles.caption.copyWith(
+                    color: exceeded
+                        ? SupportColors.danger
+                        : SupportColors.textSecondary,
+                    fontWeight: exceeded ? FontWeight.w600 : FontWeight.normal,
+                  ),
+                ),
+              ],
             ),
           ],
         );

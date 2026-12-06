@@ -1,7 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:numberpicker/numberpicker.dart';
 
 class ServiceReminderBottomSheet extends StatefulWidget {
   final bool isEdit;
@@ -33,18 +32,34 @@ class _ServiceReminderBottomSheetState
   late bool isEnabled;
   bool isCustom = false;
 
-  static const Color primaryAccent = Color(0xFF101010);
-  static const Color brandOrange = Color(0xFFFF8A00);
+  static const Color _primaryOrange = Color(0xFFFF5500);
+  static const Color _primaryOrangeSoft = Color(0xFFFFF2EC);
+  static const Color _primaryOrangeBorder = Color(0xFFFFC7AD);
+  static const Color _inkPrimary = Color(0xFF111827);
+  static const Color _inkSecondary = Color(0xFF4B5563);
+  static const Color _hairline = Color(0xFFE5E7EB);
+  static const Color _surfaceSubtle = Color(0xFFF9FAFB);
+
+  static const List<int> _quickCustomMonths = [1, 2, 4, 8, 18];
 
   @override
   void initState() {
     super.initState();
-    selectedMonths = widget.initialMonths;
+    selectedMonths = widget.initialMonths.clamp(1, 24);
     isEnabled = widget.initialEnabled;
 
     if (selectedMonths != 3 && selectedMonths != 6 && selectedMonths != 12) {
       isCustom = true;
     }
+  }
+
+  void _updateCustomMonths(int newMonths) {
+    final clamped = newMonths.clamp(1, 24);
+    if (clamped == selectedMonths) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      selectedMonths = clamped;
+    });
   }
 
   @override
@@ -65,18 +80,18 @@ class _ServiceReminderBottomSheetState
 
           /// TOP DRAG HANDLE
           Container(
-            width: 46,
-            height: 4.5,
+            width: 42,
+            height: 4,
             decoration: BoxDecoration(
-              color: Colors.grey.shade300,
-              borderRadius: BorderRadius.circular(10),
+              color: const Color(0xFFD1D5DB),
+              borderRadius: BorderRadius.circular(999),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
           /// HEADER BAR
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -89,8 +104,8 @@ class _ServiceReminderBottomSheetState
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                          color: primaryAccent,
+                          letterSpacing: -0.4,
+                          color: _inkPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -99,10 +114,10 @@ class _ServiceReminderBottomSheetState
                             ? "Adjust frequency or pause notifications"
                             : widget.serviceName.isNotEmpty
                             ? "Get notified for ${widget.serviceName}"
-                            : "Get notified when next cleaning is due",
-                        style: TextStyle(
+                            : "Get notified when next service is due",
+                        style: const TextStyle(
                           fontSize: 13,
-                          color: Colors.grey.shade600,
+                          color: _inkSecondary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -111,9 +126,14 @@ class _ServiceReminderBottomSheetState
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Colors.black87),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: _inkPrimary,
+                    size: 20,
+                  ),
                   style: IconButton.styleFrom(
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: _surfaceSubtle,
+                    side: const BorderSide(color: _hairline),
                     padding: const EdgeInsets.all(8),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -122,7 +142,7 @@ class _ServiceReminderBottomSheetState
               ],
             ),
           ),
-          const Divider(height: 20, thickness: 1, color: Color(0xFFF1F1F5)),
+          const Divider(height: 20, thickness: 1, color: _hairline),
 
           /// CONTENT BODY
           Flexible(
@@ -131,37 +151,31 @@ class _ServiceReminderBottomSheetState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
 
                   /// STATUS CARD (SWITCH / INFO)
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: Colors.grey.shade200),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.02),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: _hairline),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
+                            color: isEnabled
+                                ? _primaryOrangeSoft
+                                : _surfaceSubtle,
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             isEnabled
                                 ? Icons.notifications_active_rounded
                                 : Icons.notifications_off_rounded,
-                            color: isEnabled ? brandOrange : Colors.grey
-                                .shade500,
+                            color: isEnabled ? _primaryOrange : _inkSecondary,
                             size: 20,
                           ),
                         ),
@@ -179,7 +193,7 @@ class _ServiceReminderBottomSheetState
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: primaryAccent,
+                                  color: _inkPrimary,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -189,10 +203,10 @@ class _ServiceReminderBottomSheetState
                                     ? "We'll remind you automatically when service is due."
                                     : "You won't receive upcoming alerts for this service.")
                                     : "We will send a quick nudge so you never forget to schedule.",
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 12,
                                   height: 1.4,
-                                  color: Colors.grey.shade600,
+                                  color: _inkSecondary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -203,7 +217,9 @@ class _ServiceReminderBottomSheetState
                           const SizedBox(width: 8),
                           Switch.adaptive(
                             value: isEnabled,
-                            activeColor: brandOrange,
+                            activeColor: _primaryOrange,
+                            activeTrackColor:
+                            _primaryOrange.withValues(alpha: 0.35),
                             onChanged: (value) {
                               setState(() {
                                 isEnabled = value;
@@ -215,20 +231,23 @@ class _ServiceReminderBottomSheetState
                     ),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
 
                   /// SECTION TITLE
-                  Row(
-                    children: const [
+                  const Row(
+                    children: [
                       Icon(
-                          Icons.repeat_rounded, size: 18, color: primaryAccent),
+                        Icons.repeat_rounded,
+                        size: 18,
+                        color: _inkPrimary,
+                      ),
                       SizedBox(width: 8),
                       Text(
                         "Reminder Frequency",
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: primaryAccent,
+                          color: _inkPrimary,
                         ),
                       ),
                     ],
@@ -261,13 +280,12 @@ class _ServiceReminderBottomSheetState
                             height: 64,
                             decoration: BoxDecoration(
                               color: isCustom
-                                  ? brandOrange.withOpacity(0.08)
+                                  ? _primaryOrangeSoft
                                   : Colors.white,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: isCustom ? brandOrange : Colors.grey
-                                    .shade300,
-                                width: isCustom ? 1.8 : 1.0,
+                                color: isCustom ? _primaryOrange : _hairline,
+                                width: isCustom ? 1.6 : 1.0,
                               ),
                             ),
                             child: Column(
@@ -276,20 +294,21 @@ class _ServiceReminderBottomSheetState
                                 Icon(
                                   Icons.tune_rounded,
                                   size: 18,
-                                  color: isCustom ? brandOrange : Colors.grey
-                                      .shade700,
+                                  color: isCustom
+                                      ? _primaryOrange
+                                      : _inkPrimary,
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 3),
                                 Text(
                                   "Custom",
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: isCustom
-                                        ? brandOrange
-                                        : primaryAccent,
+                                        ? _primaryOrange
+                                        : _inkPrimary,
                                     fontWeight: isCustom
                                         ? FontWeight.w700
-                                        : FontWeight.w500,
+                                        : FontWeight.w600,
                                   ),
                                 ),
                               ],
@@ -300,115 +319,245 @@ class _ServiceReminderBottomSheetState
                     ],
                   ),
 
-                  /// CUSTOM NUMBER PICKER CONTAINER
-                  if (isCustom) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            "Repeat every",
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.grey.shade700,
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.grey.shade300),
-                            ),
-                            child: NumberPicker(
-                              value: selectedMonths,
-                              minValue: 1,
-                              maxValue: 24,
-                              axis: Axis.horizontal,
-                              itemWidth: 40,
-                              itemHeight: 38,
-                              haptics: true,
-                              selectedTextStyle: const TextStyle(
-                                color: brandOrange,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                              ),
-                              textStyle: TextStyle(
-                                color: Colors.grey.shade400,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              onChanged: (value) {
-                                setState(() {
-                                  selectedMonths = value;
-                                });
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            selectedMonths == 1 ? "Month" : "Months",
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: primaryAccent,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 20),
-
-                  /// NEXT DATE PREVIEW CARD
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.grey.shade200),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.event_available_rounded,
-                          size: 18,
-                          color: primaryAccent,
+                  /// REDESIGNED MODERN CUSTOM INTERVAL STEPPER + QUICK PILLS
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: isCustom
+                        ? Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: _hairline),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: RichText(
-                            text: TextSpan(
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey.shade700,
-                              ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                const TextSpan(
-                                  text: "Next scheduled alert: ",
-                                  style: TextStyle(fontWeight: FontWeight.w500),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        "CUSTOM CYCLE",
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.5,
+                                          color: _inkSecondary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        selectedMonths == 1
+                                            ? "Every 1 Month"
+                                            : "Every $selectedMonths Months",
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                          color: _inkPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                TextSpan(
-                                  text: DateFormat("dd MMM yyyy")
-                                      .format(nextReminder),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: primaryAccent,
+
+                                /// TACTILE STEPPER CONTROL
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: _surfaceSubtle,
+                                    borderRadius:
+                                    BorderRadius.circular(12),
+                                    border: Border.all(color: _hairline),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _stepperButton(
+                                        icon: Icons.remove_rounded,
+                                        enabled: selectedMonths > 1,
+                                        onTap: () =>
+                                            _updateCustomMonths(
+                                              selectedMonths - 1,
+                                            ),
+                                      ),
+                                      SizedBox(
+                                        width: 44,
+                                        child: Text(
+                                          "${selectedMonths}m",
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w800,
+                                            color: _primaryOrange,
+                                          ),
+                                        ),
+                                      ),
+                                      _stepperButton(
+                                        icon: Icons.add_rounded,
+                                        enabled: selectedMonths < 24,
+                                        onTap: () =>
+                                            _updateCustomMonths(
+                                              selectedMonths + 1,
+                                            ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            /// QUICK CUSTOM PRESET PILLS
+                            Row(
+                              children: _quickCustomMonths.map((m) {
+                                final active = selectedMonths == m;
+                                return Expanded(
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
+                                      right: m == _quickCustomMonths.last
+                                          ? 0
+                                          : 6,
+                                    ),
+                                    child: GestureDetector(
+                                      onTap: () => _updateCustomMonths(m),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 140,
+                                        ),
+                                        padding:
+                                        const EdgeInsets.symmetric(
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: active
+                                              ? _primaryOrange
+                                              : _surfaceSubtle,
+                                          borderRadius:
+                                          BorderRadius.circular(9),
+                                          border: Border.all(
+                                            color: active
+                                                ? _primaryOrange
+                                                : _hairline,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          "$m mo",
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: active
+                                                ? Colors.white
+                                                : _inkPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                        : const SizedBox.shrink(),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  /// HIGHLIGHTED NEXT SCHEDULED DATE CARD
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isEnabled ? _primaryOrangeSoft : _surfaceSubtle,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isEnabled ? _primaryOrangeBorder : _hairline,
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          height: 40,
+                          width: 40,
+                          decoration: BoxDecoration(
+                            color: isEnabled ? _primaryOrange : Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: isEnabled
+                                ? null
+                                : Border.all(color: _hairline),
+                          ),
+                          child: Icon(
+                            Icons.event_available_rounded,
+                            size: 20,
+                            color: isEnabled ? Colors.white : _inkSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "NEXT SCHEDULED DATE",
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                  color: isEnabled
+                                      ? _primaryOrange
+                                      : _inkSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                isEnabled
+                                    ? DateFormat("EEE, dd MMM yyyy")
+                                    .format(nextReminder)
+                                    : "Schedule Paused",
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: _inkPrimary,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color:
+                              isEnabled ? _primaryOrangeBorder : _hairline,
+                            ),
+                          ),
+                          child: Text(
+                            isEnabled
+                                ? (selectedMonths == 1
+                                ? "In ~1 mo"
+                                : "In ~$selectedMonths mos")
+                                : "OFF",
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color:
+                              isEnabled ? _primaryOrange : _inkSecondary,
                             ),
                           ),
                         ),
@@ -416,7 +565,7 @@ class _ServiceReminderBottomSheetState
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 22),
                 ],
               ),
             ),
@@ -426,29 +575,23 @@ class _ServiceReminderBottomSheetState
           Container(
             padding: EdgeInsets.fromLTRB(
               20,
-              16,
+              14,
               20,
               MediaQuery
                   .of(context)
                   .padding
                   .bottom + 16,
             ),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 20,
-                  offset: const Offset(0, -4),
-                )
-              ],
+              border: Border(top: BorderSide(color: _hairline)),
             ),
             child: SizedBox(
               width: double.infinity,
-              height: 54,
+              height: 52,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: brandOrange,
+                  backgroundColor: _primaryOrange,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -478,10 +621,10 @@ class _ServiceReminderBottomSheetState
                     Text(
                       widget.isEdit ? "Save Preferences" : "Enable Reminder",
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 15.5,
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.2,
+                        letterSpacing: 0.1,
                       ),
                     ),
                   ],
@@ -490,6 +633,31 @@ class _ServiceReminderBottomSheetState
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _stepperButton({
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        height: 32,
+        width: 32,
+        decoration: BoxDecoration(
+          color: enabled ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: enabled ? Border.all(color: _hairline) : null,
+        ),
+        child: Icon(
+          icon,
+          size: 18,
+          color: enabled ? _inkPrimary : const Color(0xFFD1D5DB),
+        ),
       ),
     );
   }
@@ -509,13 +677,11 @@ class _ServiceReminderBottomSheetState
           duration: const Duration(milliseconds: 150),
           height: 64,
           decoration: BoxDecoration(
-            color: isSelected
-                ? brandOrange.withOpacity(0.08)
-                : Colors.white,
+            color: isSelected ? _primaryOrangeSoft : Colors.white,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? brandOrange : Colors.grey.shade300,
-              width: isSelected ? 1.8 : 1.0,
+              color: isSelected ? _primaryOrange : _hairline,
+              width: isSelected ? 1.6 : 1.0,
             ),
           ),
           child: Column(
@@ -526,7 +692,7 @@ class _ServiceReminderBottomSheetState
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: isSelected ? brandOrange : primaryAccent,
+                  color: isSelected ? _primaryOrange : _inkPrimary,
                 ),
               ),
               Text(
@@ -534,7 +700,7 @@ class _ServiceReminderBottomSheetState
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? brandOrange : Colors.grey.shade500,
+                  color: isSelected ? _primaryOrange : _inkSecondary,
                 ),
               ),
             ],

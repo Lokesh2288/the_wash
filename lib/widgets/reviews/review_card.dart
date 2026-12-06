@@ -16,88 +16,96 @@ class ReviewCard extends StatefulWidget {
 class _ReviewCardState extends State<ReviewCard> {
   bool _expanded = false;
 
+  static const Color _orange = Color(0xFFFF8A00);
+  static const Color _navy = Color(0xFF252D3A);
+  static const Color _borderGrey = Color(0xFFE5E7EB);
+
   @override
   Widget build(BuildContext context) {
     final data = widget.review.data() as Map<String, dynamic>;
-    final Timestamp? ts = data["createdAt"];
-    final DateTime date = ts?.toDate() ?? DateTime.now();
-    final String timeAgo = _timeAgo(date);
-    final double rating = ((data["rating"] ?? 0) as num).toDouble();
+    final createdAt = data['createdAt'];
+    final date = createdAt is Timestamp ? createdAt.toDate() : DateTime.now();
+    final ratingValue = data['rating'];
+    final rating = ratingValue is num ? ratingValue.toDouble() : 0.0;
+    final userName = (data['userName'] ?? 'Customer').toString();
+    final reviewText = (data['review'] ?? '').toString();
+    final photoUrl = (data['userPhoto'] ?? '').toString();
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _borderGrey, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.035),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Rounded Rectangle Avatar (Matches Image)
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  width: 46,
-                  height: 46,
-                  color: Colors.grey.shade200,
-                  child: (data["userPhoto"] != null && data["userPhoto"] != "")
+                  width: 42,
+                  height: 42,
+                  color: const Color(0xFFFFF2E3),
+                  child: photoUrl.isNotEmpty
                       ? Image.network(
-                    data["userPhoto"],
+                    photoUrl,
                     fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                    const Icon(
+                      Icons.person_rounded,
+                      color: _orange,
+                      size: 23,
+                    ),
                   )
-                      : Icon(
-                    Icons.person,
-                    color: Colors.grey.shade400,
-                    size: 24,
+                      : const Icon(
+                    Icons.person_rounded,
+                    color: _orange,
+                    size: 23,
                   ),
                 ),
               ),
-
-              const SizedBox(width: 12),
-
-              // Name, Date, and Rating Section
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top Row: Name and Date
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  data["userName"] ?? "Customer",
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 15,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (data["isVerifiedBooking"] == true) ...[
-                                const SizedBox(width: 6),
-                                Icon(Icons.verified, size: 14,
-                                    color: Colors.green.shade600),
-                              ]
-                            ],
+                        Flexible(
+                          child: Text(
+                            userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: _navy,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          timeAgo,
-                          style: TextStyle(
-                            color: Colors.grey.shade500,
-                            fontSize: 12,
+                        if (data['isVerifiedBooking'] == true) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 15,
+                            color: Colors.green.shade600,
                           ),
-                        ),
+                        ],
                       ],
                     ),
-
-                    const SizedBox(height: 2),
-
-                    // Bottom Row: Stars and Numeric Rating
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         ...List.generate(
@@ -105,20 +113,39 @@ class _ReviewCardState extends State<ReviewCard> {
                               (index) =>
                               Icon(
                                 Icons.star_rounded,
-                                size: 18,
-                                color: index < rating
-                                    ? const Color(
-                                    0xFFFFB224) // Yellowish-orange star color
+                                size: 15,
+                                color: index < rating.round()
+                                    ? const Color(0xFFFFB224)
                                     : Colors.grey.shade300,
                               ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
                         Text(
-                          "(${rating.toStringAsFixed(1)})",
+                          rating.toStringAsFixed(1),
                           style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                            color: _navy.withOpacity(0.8),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Container(
+                          width: 3,
+                          height: 3,
+                          margin: const EdgeInsets.symmetric(horizontal: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade400,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            _timeAgo(date),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.grey.shade500,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                       ],
@@ -128,58 +155,48 @@ class _ReviewCardState extends State<ReviewCard> {
               ),
             ],
           ),
-
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 11),
+          const _DashedReviewLine(),
+          const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, constraints) {
-              final reviewText = (data["review"] ?? "").toString();
-
               final style = TextStyle(
-                color: Colors.grey.shade800,
-                height: 1.5,
-                fontSize: 14,
+                color: Colors.grey.shade600,
+                height: 1.45,
+                fontSize: 12.5,
               );
-
-              final textPainter = TextPainter(
-                text: TextSpan(
-                  text: reviewText,
-                  style: style,
-                ),
+              final painter = TextPainter(
+                text: TextSpan(text: reviewText, style: style),
                 maxLines: 3,
-                textDirection: TextDirection.ltr,
+                textDirection: Directionality.of(context),
               )
                 ..layout(maxWidth: constraints.maxWidth);
-
-              final hasOverflow = textPainter.didExceedMaxLines;
+              final hasOverflow = painter.didExceedMaxLines;
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    reviewText,
+                    reviewText.isEmpty
+                        ? 'No written review provided.'
+                        : reviewText,
                     maxLines: _expanded ? null : 3,
                     overflow: _expanded
                         ? TextOverflow.visible
                         : TextOverflow.ellipsis,
                     style: style,
                   ),
-
                   if (hasOverflow)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 5),
                       child: GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _expanded = !_expanded;
-                          });
-                        },
+                        onTap: () => setState(() => _expanded = !_expanded),
                         child: Text(
-                          _expanded ? "Read less" : "Read more",
+                          _expanded ? 'Read less' : 'Read more',
                           style: const TextStyle(
-                            color: Color(0xFFFF8A00),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            color: _orange,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -195,25 +212,44 @@ class _ReviewCardState extends State<ReviewCard> {
 
   String _timeAgo(DateTime date) {
     final diff = DateTime.now().difference(date);
+    if (diff.isNegative) return 'Just now';
+    if (diff.inDays >= 365) {
+      final years = (diff.inDays / 365).floor();
+      return '$years year${years == 1 ? '' : 's'} ago';
+    }
+    if (diff.inDays >= 30) {
+      final months = (diff.inDays / 30).floor();
+      return '$months month${months == 1 ? '' : 's'} ago';
+    }
+    if (diff.inDays > 0)
+      return '${diff.inDays} day${diff.inDays == 1 ? '' : 's'} ago';
+    if (diff.inHours > 0) return '${diff.inHours} hr ago';
+    if (diff.inMinutes > 0) return '${diff.inMinutes} min ago';
+    return 'Just now';
+  }
+}
 
-    if (diff.inDays > 365) {
-      return "${(diff.inDays / 365).floor()} year${(diff.inDays / 365).floor() >
-          1 ? "s" : ""} ago";
-    }
-    if (diff.inDays > 30) {
-      return "${(diff.inDays / 30).floor()} month${(diff.inDays / 30).floor() >
-          1 ? "s" : ""} ago";
-    }
-    if (diff.inDays > 0) {
-      return "${diff.inDays} day${diff.inDays > 1 ? "s" : ""} ago";
-    }
-    if (diff.inHours > 0) {
-      return "${diff.inHours} hr ago";
-    }
-    if (diff.inMinutes > 0) {
-      return "${diff.inMinutes} min ago";
-    }
+class _DashedReviewLine extends StatelessWidget {
+  const _DashedReviewLine();
 
-    return "Just now";
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final count = (constraints.maxWidth / 8).floor();
+        return Row(
+          children: List.generate(
+            count,
+                (_) =>
+                Container(
+                  width: 4,
+                  height: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  color: Colors.grey.shade300,
+                ),
+          ),
+        );
+      },
+    );
   }
 }

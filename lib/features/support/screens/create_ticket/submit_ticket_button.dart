@@ -16,33 +16,70 @@ class SubmitTicketButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: FilledButton.icon(
-        onPressed: loading ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: SupportColors.primary,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: SupportRadius.md,
-          ),
-          textStyle: SupportTextStyles.button,
+    final bool isEnabled = !loading && onPressed != null;
+
+    return AnimatedOpacity(
+      duration: SupportAnimation.fast,
+      opacity: isEnabled || loading ? 1.0 : 0.55,
+      child: Container(
+        width: double.infinity,
+        height: 54,
+        decoration: BoxDecoration(
+          gradient: isEnabled || loading
+              ? const LinearGradient(
+            colors: [
+              SupportColors.primary,
+              SupportColors.secondary,
+            ],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          )
+              : null,
+          color: isEnabled || loading ? null : SupportColors.divider,
+          borderRadius: SupportRadius.md,
+          boxShadow: isEnabled
+              ? SupportShadows.primary(SupportColors.primary)
+              : null,
         ),
-        icon: loading
-            ? const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.2,
-            valueColor: AlwaysStoppedAnimation<Color>(
-              Colors.white,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: isEnabled ? onPressed : null,
+            borderRadius: SupportRadius.md,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: SupportSpacing.md),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (loading)
+                    const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  else
+                    const Icon(
+                      Icons.send_rounded,
+                      size: 19,
+                      color: Colors.white,
+                    ),
+                  const SizedBox(width: SupportSpacing.sm),
+                  Text(
+                    loading ? 'Submitting...' : text,
+                    style: SupportTextStyles.button.copyWith(
+                      color: isEnabled || loading
+                          ? Colors.white
+                          : SupportColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        )
-            : const Icon(Icons.send_rounded),
-        label: Text(
-          loading ? 'Submitting...' : text,
         ),
       ),
     );

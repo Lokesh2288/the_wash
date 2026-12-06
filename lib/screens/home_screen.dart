@@ -29,6 +29,7 @@ import 'notifications_screen.dart';
 import 'service_reminders_screen.dart';
 import 'add_address_screen.dart';
 import 'refer_and_earn_screen.dart';
+import 'package:the_wash/features/settings/screens/change_language_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -51,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     Future.microtask(() async {
       await NotificationService().saveUserToken();
+      await _loadIdToken();
     });
 
     WidgetsBinding.instance
@@ -61,8 +63,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int _currentIndex = 0;
   final user = FirebaseAuth.instance.currentUser;
+  String? _idToken;
   final serviceImageUrl = "assets/images/dashboard_header_bg.png";
   bool _reminderSheetShown = false;
+
+  Future<void> _loadIdToken() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user != null) {
+      final token = await user.getIdToken(true); // true = refresh token
+      debugPrint("JWT Token: $token");
+
+      setState(() {
+        _idToken = token;
+      });
+    }
+  }
 
   Future<void> _checkServiceReminders() async {
     if (_reminderSheetShown) {
@@ -170,246 +186,431 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// MODERNIZED PROFESSIONAL BOTTOM SHEET (Uber / Urban Company Standard)
+  /// Address selector styled to match the supplied reference.
   void openAddressSheet(BuildContext context) {
-    final themeAccent = const Color(
-        0xFFFF5E00); // Main brand theme signature color[cite: 1]
+    final themeAccent = const Color(0xFFFF8A00);
+    final searchController = TextEditingController();
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(
-                top: Radius.circular(24)), // Modernized premium curve
-          ),
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery
-                .of(context)
-                .size
-                .height * 0.70, // Increased threshold for list layout viewports
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-
-              /// CLEAN TOP PILL HANDLE
-              const SizedBox(height: 10),
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Container(
+              height: MediaQuery
+                  .of(context)
+                  .size
+                  .height * 0.88,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
-
-              /// HEADER CONTAINER WITH DIVIDER SHADOW
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 8, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: const Text(
-                        "Choose location",
-                        style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black87,
-                            letterSpacing: -0.5
-                        ),
-                      ),
+              child: Column(
+                children: [
+                  const SizedBox(height: 9),
+                  Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
-                          Icons.close_rounded, size: 22, color: Colors.black54),
-                    )
-                  ],
-                ),
-              ),
-              const Divider(height: 1, thickness: 1, color: Color(0xFFF3F4F6)),
-
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 16),
-
-                      /// PREMIUM CURRENT LOCATION BUTTON TILE
-                      InkWell(
-                        onTap: () {
-                          Navigator.pop(context);
-                          Navigator.push(context, MaterialPageRoute(
-                              builder: (_) => MapAddressPicker()));
-                        },
-                        borderRadius: BorderRadius.circular(12),
-                        child: Ink(
-                          padding: const EdgeInsets.symmetric(horizontal: 16,
-                              vertical: 14),
-                          decoration: BoxDecoration(
-                            color: themeAccent.withOpacity(0.05),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                                color: themeAccent.withOpacity(0.15), width: 1),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: themeAccent,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                    Icons.my_location_rounded, size: 16,
-                                    color: Colors.white),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Text(
-                                  "Use current location",
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: themeAccent,
-                                  ),
-                                ),
-                              ),
-                              Icon(Icons.arrow_forward_ios_rounded, size: 14,
-                                  color: themeAccent),
-                            ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 12, 14),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Select delivery address',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF252525),
+                              letterSpacing: -0.35,
+                            ),
                           ),
                         ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(sheetContext),
+                          icon: const Icon(Icons.close_rounded, size: 27),
+                          color: const Color(0xFF333333),
+                          splashRadius: 22,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(
+                        20, 0, 20, MediaQuery
+                          .of(context)
+                          .viewInsets
+                          .bottom + 20,
                       ),
-
-                      const SizedBox(height: 24),
-
-                      /// SAVED ADDRESSES HEADER STRIP
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            "SAVED ADDRESSES",
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.grey.shade500,
-                              letterSpacing: 1.1,
+                          Container(
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: const Color(0xFFBFC3C8),
+                                width: 1.1,
+                              ),
+                            ),
+                            child: TextField(
+                              controller: searchController,
+                              onChanged: (_) => setSheetState(() {}),
+                              style: const TextStyle(fontSize: 15),
+                              decoration: InputDecoration(
+                                hintText: 'Search by name, area, street, pincode',
+                                hintStyle: const TextStyle(
+                                  color: Color(0xFF858585), fontSize: 14,
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.search_rounded,
+                                  color: Color(0xFF777777),
+                                  size: 25,
+                                ),
+                                suffixIcon: searchController.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                  onPressed: () {
+                                    searchController.clear();
+                                    setSheetState(() {});
+                                  },
+                                  icon: const Icon(Icons.close_rounded),
+                                ),
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 17, horizontal: 8,
+                                ),
+                              ),
                             ),
                           ),
-                          TextButton.icon(
-                            onPressed: () {
-                              Navigator.push(context, MaterialPageRoute(
-                                  builder: (_) => AddAddressScreen()));
+                          const SizedBox(height: 18),
+                          _AddressActionTile(
+                            title: 'Use my current location',
+                            icon: Icons.location_on_outlined,
+                            accentColor: themeAccent,
+                            onTap: () {
+                              Navigator.pop(sheetContext);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => MapAddressPicker(),
+                                ),
+                              );
                             },
-                            icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const Text("Add New",
-                                style: TextStyle(fontWeight: FontWeight.w600)),
-                            style: TextButton.styleFrom(
-                              foregroundColor: themeAccent,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          const SizedBox(height: 10),
+                          _AddressActionTile(
+                            title: 'Add New',
+                            icon: Icons.add_rounded,
+                            accentColor: themeAccent,
+                            onTap: () {
+                              Navigator.pop(sheetContext);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => AddAddressScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 26),
+                          const Text(
+                            'Saved addresses',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF777777),
                             ),
-                          )
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      /// STREAM DATA INJECTOR
-                      StreamBuilder<DocumentSnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection("users")
-                            .doc(user!.uid)
-                            .snapshots(),
-                        builder: (context, userSnap) {
-                          if (!userSnap.hasData) return const SizedBox.shrink();
-                          final selectedId = (userSnap.data!.data() as Map<
-                              String,
-                              dynamic>?)?["defaultAddressId"];
-
-                          return StreamBuilder<QuerySnapshot>(
+                          ),
+                          const SizedBox(height: 12),
+                          StreamBuilder<DocumentSnapshot>(
                             stream: FirebaseFirestore.instance
-                                .collection("users")
+                                .collection('users')
                                 .doc(user!.uid)
-                                .collection("addresses")
-                                .orderBy("createdAt", descending: true)
                                 .snapshots(),
-                            builder: (context, snapshot) {
-                              if (snapshot.connectionState ==
-                                  ConnectionState.waiting) {
+                            builder: (context, userSnap) {
+                              if (!userSnap.hasData) {
                                 return const Padding(
-                                  padding: EdgeInsets.all(24.0),
-                                  child: Center(child: CircularProgressIndicator
-                                      .adaptive()),
-                                );
-                              }
-
-                              final docs = snapshot.data?.docs ?? [];
-                              if (docs.isEmpty) {
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 32),
+                                  padding: EdgeInsets.all(24),
                                   child: Center(
-                                    child: Text(
-                                      "No saved addresses yet",
-                                      style: TextStyle(
-                                          color: Colors.grey.shade400,
-                                          fontSize: 14),
-                                    ),
+                                    child: CircularProgressIndicator.adaptive(),
                                   ),
                                 );
                               }
 
-                              return ListView.separated(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: docs.length,
-                                separatorBuilder: (_, __) =>
-                                const SizedBox(height: 10),
-                                itemBuilder: (context, index) {
-                                  final doc = docs[index];
-                                  final data = doc.data() as Map<String,
-                                      dynamic>;
-                                  bool isSelected = doc.id == selectedId;
+                              final userData =
+                              userSnap.data!.data() as Map<String, dynamic>?;
+                              final selectedId = userData?['defaultAddressId'];
 
-                                  return _ModernAddressCard(
-                                    data: data,
-                                    isSelected: isSelected,
-                                    accentColor: themeAccent,
-                                    onTap: () async {
-                                      await FirebaseFirestore.instance
-                                          .collection("users")
-                                          .doc(user!.uid)
-                                          .update({
-                                        "defaultAddressId": doc.id,
-                                      });
-                                      if (context.mounted) Navigator.pop(
-                                          context);
+                              return StreamBuilder<QuerySnapshot>(
+                                stream: FirebaseFirestore.instance
+                                    .collection('users')
+                                    .doc(user!.uid)
+                                    .collection('addresses')
+                                    .orderBy('createdAt', descending: true)
+                                    .snapshots(),
+                                builder: (context, snapshot) {
+                                  if (snapshot.connectionState ==
+                                      ConnectionState.waiting) {
+                                    return const Padding(
+                                      padding: EdgeInsets.all(24),
+                                      child: Center(
+                                        child: CircularProgressIndicator
+                                            .adaptive(),
+                                      ),
+                                    );
+                                  }
+                                  if (snapshot.hasError) {
+                                    return const Padding(
+                                      padding: EdgeInsets.all(18),
+                                      child: Text(
+                                          'Unable to load saved addresses.'),
+                                    );
+                                  }
+
+                                  final query = searchController.text
+                                      .trim().toLowerCase();
+                                  final docs = (snapshot.data?.docs ?? [])
+                                      .where((doc) {
+                                    final data = doc.data() as Map<
+                                        String,
+                                        dynamic>;
+                                    final searchable = [
+                                      data['label'],
+                                      data['name'],
+                                      data['houseNo'],
+                                      data['area'],
+                                      data['street'],
+                                      data['landmark'],
+                                      data['city'],
+                                      data['state'],
+                                      data['pincode'],
+                                      data['phone'],
+                                      data['phoneNumber'],
+                                    ].where((value) => value != null)
+                                        .join(' ').toLowerCase();
+                                    return query.isEmpty ||
+                                        searchable.contains(query);
+                                  }).toList();
+
+                                  if (docs.isEmpty) {
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 28),
+                                      child: Center(
+                                        child: Text(
+                                          query.isEmpty
+                                              ? 'No saved addresses yet'
+                                              : 'No matching addresses found',
+                                          style: const TextStyle(
+                                            color: Color(0xFF929292),
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+
+                                  final currentPositionFuture =
+                                  _getCurrentPositionForAddressDistance();
+
+                                  return ListView.separated(
+                                    shrinkWrap: true,
+                                    physics: const NeverScrollableScrollPhysics(),
+                                    itemCount: docs.length,
+                                    separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 12),
+                                    itemBuilder: (context, index) {
+                                      final doc = docs[index];
+                                      final data =
+                                      doc.data() as Map<String, dynamic>;
+                                      return _ModernAddressCard(
+                                        data: data,
+                                        currentPositionFuture: currentPositionFuture,
+                                        isSelected: doc.id == selectedId,
+                                        accentColor: themeAccent,
+                                        onTap: () async {
+                                          await FirebaseFirestore.instance
+                                              .collection('users')
+                                              .doc(user!.uid)
+                                              .update(
+                                              {'defaultAddressId': doc.id});
+                                          if (sheetContext.mounted) {
+                                            Navigator.pop(sheetContext);
+                                          }
+                                        },
+                                        onMoreTap: () =>
+                                            _showAddressOptions(
+                                              sheetContext, doc.id, data,
+                                            ),
+                                      );
                                     },
                                   );
                                 },
                               );
                             },
-                          );
-                        },
+                          ),
+                        ],
                       ),
-                      SizedBox(height: MediaQuery
-                          .of(context)
-                          .padding
-                          .bottom + 20),
-                    ],
+                    ),
                   ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    ).whenComplete(searchController.dispose);
+  }
+
+  Future<Position?> _getCurrentPositionForAddressDistance() async {
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return null;
+      }
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) return lastKnown;
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 5),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Address distance location error: $e');
+      return null;
+    }
+  }
+
+  void _showAddressOptions(BuildContext context,
+      String addressId,
+      Map<String, dynamic> address,) {
+    final accent = const Color(0xFFFF8A00);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (optionsContext) {
+        return Container(
+          padding: EdgeInsets.fromLTRB(
+            20, 24, 20, MediaQuery
+              .of(optionsContext)
+              .padding
+              .bottom + 18,
+          ),
+          decoration: const BoxDecoration(
+            color: Color(0xFFF7F7FA),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Select option',
+                style: TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.w600,
+                  color: Color(0xFF252525),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.delete_outline_rounded),
+                      title: const Text(
+                        'Delete address',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        Navigator.pop(optionsContext);
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogContext) =>
+                              AlertDialog(
+                                title: const Text('Delete address?'),
+                                content: const Text(
+                                  'This saved address will be permanently deleted.',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(dialogContext, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(dialogContext, true),
+                                    child: Text('Delete',
+                                        style: TextStyle(color: accent)),
+                                  ),
+                                ],
+                              ),
+                        );
+                        if (confirmed == true) {
+                          await FirebaseFirestore.instance
+                              .collection('users')
+                              .doc(user!.uid)
+                              .collection('addresses')
+                              .doc(addressId)
+                              .delete();
+                        }
+                      },
+                    ),
+                    const Divider(height: 1, color: Color(0xFFEDEEF1)),
+                    ListTile(
+                      leading: const Icon(Icons.edit_outlined),
+                      title: const Text(
+                        'Edit address',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        final navigator = Navigator.of(context);
+                        final isDefaultAddress = addressId ==
+                            (await FirebaseFirestore.instance
+                                .collection('users')
+                                .doc(user!.uid)
+                                .get())
+                                .data()?['defaultAddressId'];
+
+                        if (!optionsContext.mounted) return;
+                        Navigator.pop(optionsContext); // Close options sheet.
+
+                        // Close the address selector before opening the form.
+                        if (context.mounted) Navigator.pop(context);
+
+                        await navigator.push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                AddAddressScreen(
+                                  addressId: addressId,
+                                  addressData: Map<String, dynamic>.from(
+                                      address),
+                                  isDefaultAddress: isDefaultAddress,
+                                ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -465,7 +666,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: "Bookings",
                   index: 1),
               _bottomNavItem(
-                  icon: Icons.local_offer_outlined, label: "For You", index: 2),
+                  icon: Icons.local_offer_outlined,
+                  label: "Promotions",
+                  index: 2),
               _bottomNavItem(
                   icon: Icons.person_outline, label: "Profile", index: 3),
             ],
@@ -648,7 +851,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                       "Home").toString();
                                                   final String address = [
                                                     data?["city"],
-                                                    data?["area"]
+                                                    data?["houseNo"],
+                                                    data?["area"],
                                                   ].where((e) =>
                                                   e != null && e
                                                       .toString()
@@ -710,7 +914,39 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 14),
+                            const SizedBox(width: 10),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (
+                                        _) => const ChangeLanguageScreen(),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                height: 46,
+                                width: 46,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.06),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    )
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.translate_rounded,
+                                  color: Colors.black87,
+                                  size: 22,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
                             StreamBuilder<QuerySnapshot>(
                               stream: FirebaseFirestore.instance
                                   .collection('users')
@@ -775,6 +1011,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
+
+                /// Token Print here
                 const SizedBox(height: AppSpacing.sectionGap),
                 AppSection(
                   title: "Offers & Promotions",
@@ -800,10 +1038,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildUpcomingBookings(),
                 const SizedBox(height: AppSpacing.md),
                 AppSection(
-                  title: "Explore Our Signature Services",
+                  title: "Explore Services",
                   isLoading: !snapshot.hasData,
                   isEmpty: !snapshot.hasData || snapshot.data!.data() == null,
-                  child: StreamBuilder<List<Map<String, dynamic>>>(
+                  child: StreamBuilder<List>(
                     stream: FirestoreService().getServices(),
                     builder: (context, snapshot) {
                       if (!snapshot.hasData)
@@ -859,6 +1097,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final bool isReversed = index.isOdd;
     String imageUrl;
     String title;
+    String badgeText;
     int base_price = price;
     Color bgColor;
 
@@ -866,73 +1105,165 @@ class _HomeScreenState extends State<HomeScreen> {
       case "car_wash":
         imageUrl = "assets/images/card_car_img.png";
         title = "Doorstep Car Wash";
+        badgeText = "Popular";
         bgColor = const Color(0xFFEFF6FF);
         break;
       case "ac_cleaning":
         imageUrl = "assets/images/card_ac_img.png";
         title = "AC Deep Cleaning";
+        badgeText = "High Demand";
         bgColor = const Color(0xFFFFF7ED);
         break;
       case "solar_cleaning":
         imageUrl = "assets/images/card_solar_img.png";
         title = "Solar Jet Cleaning";
+        badgeText = "Eco Wash";
         bgColor = const Color(0xFFF0FDF4);
         break;
       case "pick&drop_laundry":
         imageUrl = "assets/images/card_laundry_img.png";
         title = "Pick&Drop Laundry";
+        badgeText = "Free Pickup";
         bgColor = const Color(0xFFEFF6FF);
         break;
       case "watertank_cleaning":
         imageUrl = "assets/images/watertank_cleaning.png";
         title = "Water Tank Cleaning";
+        badgeText = "Sanitized";
+        bgColor = const Color(0xFFEFF6FF);
+        break;
+      case "ta3SUgaIc5SK9wjmZMmW":
+        imageUrl = "assets/images/toilet_cleaning.png";
+        title = "Toilet Cleaning";
+        badgeText = "Sanitized";
         bgColor = const Color(0xFFEFF6FF);
         break;
       default:
         imageUrl = "assets/images/default.jpg";
         title = name;
+        badgeText = "Verified";
         bgColor = Colors.grey.shade100;
     }
 
+    final String formattedDuration = duration >= 60
+        ? "${(duration / 60).floor()}h${duration % 60 > 0
+        ? " ${duration % 60}m"
+        : ""}"
+        : "$duration mins";
+
     Widget content = Expanded(
       child: Column(
-        crossAxisAlignment: isReversed
-            ? CrossAxisAlignment.end
-            : CrossAxisAlignment.start,
+        crossAxisAlignment:
+        isReversed ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(title, textAlign: isReversed ? TextAlign.right : TextAlign.left,
-              style: const TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 2),
-          Text("Starts from ₹$base_price",
-              style: const TextStyle(fontSize: 13, color: Colors.black54)),
-          const SizedBox(height: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.black.withOpacity(0.06)),
+                ),
+                child: Text(
+                  badgeText,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFFF5E00),
+                  ),
+                ),
+              ),
+              if (rating > 0) ...[
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.star_rounded,
+                  size: 14,
+                  color: Color(0xFFF59E0B),
+                ),
+                const SizedBox(width: 2),
+                Text(
+                  rating.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: isReversed ? TextAlign.right : TextAlign.left,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.black87,
+            ),
+          ),
+          if (duration > 0) ...[
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.schedule_rounded,
+                  size: 13,
+                  color: Colors.black54,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  "Est. time: $formattedDuration",
+                  style: const TextStyle(fontSize: 13, color: Colors.black54),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
           GestureDetector(
             onTap: () => _openServiceDetails(serviceId),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                    colors: [Color(0xFFFF8A00), Color(0xFFFF5E00)]),
+                  colors: [Color(0xFFFF8A00), Color(0xFFFF5E00)],
+                ),
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.08),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4))
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.08),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
                 ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text("Book Now", style: TextStyle(
-                      fontWeight: FontWeight.w600, color: Colors.white)),
-                  Container(margin: const EdgeInsets.symmetric(horizontal: 10),
-                      height: 14,
-                      width: 1,
-                      color: Colors.white.withOpacity(0.4)),
+                  const Text(
+                    "Book Now",
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    height: 14,
+                    width: 1,
+                    color: Colors.white.withOpacity(0.4),
+                  ),
                   const Icon(
-                      Icons.arrow_forward, color: Colors.white, size: 18),
+                    Icons.arrow_forward,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                 ],
               ),
             ),
@@ -947,18 +1278,22 @@ class _HomeScreenState extends State<HomeScreen> {
       top: 0,
       bottom: 0,
       child: Center(
-          child: Image.asset(imageUrl, height: 140, fit: BoxFit.contain)),
+        child: Image.asset(imageUrl, height: 140, fit: BoxFit.contain),
+      ),
     );
 
     return Container(
       width: double.infinity,
-      height: 140,
+      height: 148,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.06),
-              blurRadius: 18,
-              offset: const Offset(0, 8))
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
         ],
       ),
       child: ClipRRect(
@@ -971,22 +1306,36 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Stack(
                 children: [
                   Container(color: bgColor),
-                  CustomPaint(size: Size.infinite,
-                      painter: WavePainter(color: Colors.white.withOpacity(0.4),
-                          isReversed: isReversed)),
-                  CustomPaint(size: Size.infinite,
-                      painter: WavePainter(color: Colors.white.withOpacity(0.7),
-                          isReversed: isReversed)),
+                  CustomPaint(
+                    size: Size.infinite,
+                    painter: WavePainter(
+                      color: Colors.white.withOpacity(0.4),
+                      isReversed: isReversed,
+                    ),
+                  ),
+                  CustomPaint(
+                    size: Size.infinite,
+                    painter: WavePainter(
+                      color: Colors.white.withOpacity(0.7),
+                      isReversed: isReversed,
+                    ),
+                  ),
                 ],
               ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Row(children: isReversed
-                  ? [const SizedBox(width: 90), content]
-                  : [content, const SizedBox(width: 90)]),
+              child: Row(
+                children: isReversed
+                    ? [const SizedBox(width: 106), content]
+                    : [content, const SizedBox(width: 106)],
+              ),
             ),
             image,
+            _AnimatedFloatingPriceTag(
+              price: base_price,
+              isReversed: isReversed,
+            ),
           ],
         ),
       ),
@@ -1252,7 +1601,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (status == "assigned" || status == "on_the_way")
                   statusColor = Colors.blue;
                 if (status == "in_progress") statusColor = Colors.purple;
-                if (status == "payment") statusColor = Colors.teal;
+                if (status == "payment_pending") statusColor = Colors.teal;
                 if (status == "at_location") statusText = "Ask for OTP";
 
                 return SizedBox(
@@ -1584,104 +1933,408 @@ class WavePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// MODERN REFACTORED ADDRESS LIST CARD
-class _ModernAddressCard extends StatelessWidget {
-  final Map<String, dynamic> data;
-  final bool isSelected;
+class _AddressActionTile extends StatelessWidget {
+  final String title;
+  final IconData icon;
   final Color accentColor;
   final VoidCallback onTap;
 
-  const _ModernAddressCard({
-    required this.data,
-    required this.isSelected,
+  const _AddressActionTile({
+    required this.title,
+    required this.icon,
     required this.accentColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final String labelRaw = (data["label"] ?? "Address").toString();
-    final String type = labelRaw.toLowerCase();
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: accentColor.withOpacity(0.55), width: 1),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: accentColor),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: accentColor,
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 22, color: accentColor),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
-    IconData iconData = Icons.location_on_rounded;
-    if (type.contains("home")) iconData = Icons.home_rounded;
-    if (type.contains("work")) iconData = Icons.business_rounded;
+class _ModernAddressCard extends StatelessWidget {
+  final Map<String, dynamic> data;
+  final Future<Position?> currentPositionFuture;
+  final bool isSelected;
+  final Color accentColor;
+  final VoidCallback onTap;
+  final VoidCallback onMoreTap;
 
-    final String fullAddress = [data["houseNo"], data["area"], data["city"]]
-        .where((e) =>
-    e != null && e
+  const _ModernAddressCard({
+    required this.data,
+    required this.currentPositionFuture,
+    required this.isSelected,
+    required this.accentColor,
+    required this.onTap,
+    required this.onMoreTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final label = (data['label'] ?? data['name'] ?? 'Address').toString();
+    final type = label.toLowerCase();
+    final icon = type.contains('home')
+        ? Icons.home_outlined
+        : type.contains('work')
+        ? Icons.work_outline_rounded
+        : Icons.location_on_outlined;
+
+    final address = [
+      data['houseNo'],
+      data['area'],
+      data['street'],
+      data['landmark'],
+      data['city'],
+      data['state'],
+      data['pincode'],
+    ].where((value) =>
+    value != null && value
         .toString()
         .trim()
         .isNotEmpty)
-        .join(", ");
+        .map((value) => value.toString().trim()).join(', ');
+    final phone = (data['phone'] ?? data['phoneNumber'] ?? data['mobile'] ?? '')
+        .toString().trim();
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Ink(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: isSelected ? accentColor.withOpacity(0.02) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? accentColor : Colors.grey.shade200,
-            width: isSelected ? 1.5 : 1.0,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? accentColor.withOpacity(0.55) : const Color(
+                  0xFFDADADA),
+              width: isSelected ? 1.3 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 66,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0F0F0),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: const Color(0xFFE3E3E3)),
+                ),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: Icon(icon, size: 32, color: const Color(
+                            0xFF242424)),
+                      ),
+                    ),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.vertical(
+                          bottom: Radius.circular(14),
+                        ),
+                      ),
+                      child: FutureBuilder<Position?>(
+                        future: currentPositionFuture,
+                        builder: (context, positionSnapshot) {
+                          final lat = (data['lat'] as num?)?.toDouble();
+                          final lng = (data['lng'] as num?)?.toDouble();
+                          String footerText = label;
+
+                          if (isSelected) {
+                            footerText = "You're here";
+                          } else if (positionSnapshot.hasData &&
+                              lat != null &&
+                              lng != null) {
+                            final meters = Geolocator.distanceBetween(
+                              positionSnapshot.data!.latitude,
+                              positionSnapshot.data!.longitude,
+                              lat,
+                              lng,
+                            );
+                            footerText = meters >= 1000
+                                ? '${(meters / 1000).round()} km'
+                                : '${meters.round()} m';
+                          }
+
+                          return Text(
+                            footerText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF777777),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF303030),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      address.isEmpty ? 'No address details provided' : address,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        height: 1.35,
+                        color: Color(0xFF858585),
+                      ),
+                    ),
+                    if (phone.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.call_outlined,
+                            size: 15,
+                            color: Color(0xFF858585),
+                          ),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              phone,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF353535),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                onPressed: onMoreTap,
+                icon: const Icon(Icons.more_vert_rounded),
+                color: const Color(0xFF777777),
+                splashRadius: 20,
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
           ),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: isSelected ? accentColor.withOpacity(0.12) : Colors.grey
-                    .shade100,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                iconData,
-                color: isSelected ? accentColor : Colors.black54,
-                size: 18,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    labelRaw,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: isSelected ? accentColor : Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    fullAddress.isEmpty
-                        ? 'No address details provided'
-                        : fullAddress,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade600,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (isSelected)
+      ),
+    );
+  }
+}
+
+class _AnimatedFloatingPriceTag extends StatefulWidget {
+  final int price;
+  final bool isReversed;
+
+  const _AnimatedFloatingPriceTag({
+    required this.price,
+    required this.isReversed,
+  });
+
+  @override
+  State<_AnimatedFloatingPriceTag> createState() =>
+      _AnimatedFloatingPriceTagState();
+}
+
+class _AnimatedFloatingPriceTagState extends State<_AnimatedFloatingPriceTag>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scaleAnimation;
+  late final Animation<double> _glintAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )
+      ..repeat();
+
+    // Soft eye-catching scale pulse in the first half, resting cleanly in the second half
+    _scaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 1.05)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 22,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.05, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeIn)),
+        weight: 23,
+      ),
+      TweenSequenceItem(
+        tween: ConstantTween<double>(1.0),
+        weight: 55,
+      ),
+    ]).animate(_controller);
+
+    // Subtle light sweep across the badge
+    _glintAnimation = Tween<double>(begin: -1.4, end: 1.8).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.05, 0.55, curve: Curves.easeInOut),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      bottom: 8,
+      right: widget.isReversed ? null : 18,
+      left: widget.isReversed ? 18 : null,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          return Transform.scale(
+            scale: _scaleAnimation.value,
+            child: child,
+          );
+        },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Stack(
+            children: [
               Container(
-                margin: const EdgeInsets.only(left: 8, top: 2),
+                padding:
+                const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                 decoration: BoxDecoration(
-                    color: accentColor, shape: BoxShape.circle),
-                padding: const EdgeInsets.all(3),
-                child: const Icon(Icons.check, color: Colors.white, size: 10),
-              )
-          ],
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFFFF5E00).withOpacity(0.45),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFF5E00).withOpacity(0.18),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      "Starts At",
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black54,
+                        height: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      "₹${widget.price}",
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFFF5E00),
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: _glintAnimation,
+                    builder: (context, _) {
+                      return FractionalTranslation(
+                        translation: Offset(_glintAnimation.value, 0),
+                        child: Transform.rotate(
+                          angle: -0.35,
+                          child: Container(
+                            width: 22,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.white.withOpacity(0.0),
+                                  Colors.white.withOpacity(0.65),
+                                  Colors.white.withOpacity(0.0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,8 +1,11 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:the_wash/providers/support_ticket_provider.dart';
 import 'package:the_wash/features/support/screens/ticket_details/ticket_details_screen.dart';
+import '../../theme/support_theme.dart';
 import '../../widgets/ticket_success_dialog.dart';
 import 'submit_ticket_button.dart';
 import 'create_ticket_controller.dart';
@@ -44,6 +47,8 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
   }
 
   Future<void> _submitTicket() async {
+    FocusScope.of(context).unfocus();
+
     if (!_controller.validate(context)) return;
 
     final result = await _controller.submitTicket(context);
@@ -57,7 +62,7 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
           TicketSuccessDialog(
             ticketId: result.ticketId,
             ticketNumber: result.ticketNumber,
-            responseTime: "Within 30 minutes",
+            responseTime: 'Within 30 minutes',
             onViewTickets: () {
               Navigator.pop(context);
 
@@ -85,50 +90,82 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state =
-    ref.watch(supportTicketControllerProvider);
+    final state = ref.watch(supportTicketControllerProvider);
 
     return Scaffold(
+      backgroundColor: SupportColors.background,
       appBar: AppBar(
-        title: const Text(
-          "Raise Support Ticket",
-        ),
+        backgroundColor: SupportColors.card,
+        foregroundColor: SupportColors.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
+        title: const Text(
+          'Raise Support Ticket',
+          style: SupportTextStyles.heading,
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: SupportColors.divider,
+          ),
+        ),
       ),
       body: Stack(
         children: [
-
           SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              keyboardDismissBehavior:
+              ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: SupportSpacing.page,
               child: CreateTicketForm(
                 controller: _controller,
               ),
             ),
           ),
-
           if (state.isLoading)
-            Container(
-              color: Colors.black26,
-              child: const Center(
-                child: Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-
-                        CircularProgressIndicator(),
-
-                        SizedBox(height: 20),
-
-                        Text(
-                          "Submitting Ticket...",
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                          ),
+            Positioned.fill(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                child: Container(
+                  color: Colors.black.withOpacity(0.28),
+                  child: Center(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: SupportSpacing.lg,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SupportSpacing.lg,
+                        vertical: SupportSpacing.lg,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SupportColors.card,
+                        borderRadius: SupportRadius.lg,
+                        border: Border.all(
+                          color: SupportColors.divider,
                         ),
-                      ],
+                        boxShadow: SupportShadows.card,
+                      ),
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(
+                            color: SupportColors.primary,
+                          ),
+                          SizedBox(height: SupportSpacing.md),
+                          Text(
+                            'Submitting Ticket...',
+                            style: SupportTextStyles.subtitle,
+                          ),
+                          SizedBox(height: SupportSpacing.xs),
+                          Text(
+                            'Please wait while we log your request.',
+                            style: SupportTextStyles.caption,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -136,13 +173,24 @@ class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
             ),
         ],
       ),
-
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: SubmitTicketButton(
-            loading: state.isLoading,
-            onPressed: _submitTicket,
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: SupportColors.card,
+          border: const Border(
+            top: BorderSide(
+              color: SupportColors.divider,
+              width: 1,
+            ),
+          ),
+          boxShadow: SupportShadows.card,
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: SupportSpacing.page,
+            child: SubmitTicketButton(
+              loading: state.isLoading,
+              onPressed: _submitTicket,
+            ),
           ),
         ),
       ),

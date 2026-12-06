@@ -1,0 +1,21 @@
+{
+  "@@locale": "en",
+
+  "appName": "The Wash",
+  "settings": "Settings",
+  "language": "Language",
+  "changeLanguage": "Change Language",
+  "selectLanguage": "Select your preferred language",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "Save",
+  "cancel": "Cancel",
+  "home": "Home",
+  "bookings": "My Bookings",
+  "profile": "Profile",
+  "bookNow": "Book Now",
+  "services": "Services",
+  "notifications": "Notifications",
+  "helpSupport": "Help & Support",
+  "logout": "Logout"
+}

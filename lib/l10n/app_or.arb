@@ -1,0 +1,20 @@
+{
+  "@@locale": "or",
+  "appName": "ଦି ୱାଶ୍",
+  "settings": "ସେଟିଂସ୍",
+  "language": "ଭାଷା",
+  "changeLanguage": "ଭାଷା ବଦଳାନ୍ତୁ",
+  "selectLanguage": "ଆପଣଙ୍କ ପସନ୍ଦର ଭାଷା ବାଛନ୍ତୁ",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "ସେଭ୍ କରନ୍ତୁ",
+  "cancel": "ବାତିଲ୍ କରନ୍ତୁ",
+  "home": "ହୋମ୍",
+  "bookings": "ମୋ ବୁକିଂଗୁଡ଼ିକ",
+  "profile": "ପ୍ରୋଫାଇଲ୍",
+  "bookNow": "ବର୍ତ୍ତମାନ ବୁକ୍ କରନ୍ତୁ",
+  "services": "ସେବାଗୁଡ଼ିକ",
+  "notifications": "ବିଜ୍ଞପ୍ତିଗୁଡ଼ିକ",
+  "helpSupport": "ସହାୟତା ଏବଂ ସପୋର୍ଟ",
+  "logout": "ଲଗ୍ ଆଉଟ୍"
+}

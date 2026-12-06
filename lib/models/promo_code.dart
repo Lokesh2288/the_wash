@@ -16,6 +16,12 @@ class PromoCode {
   final Timestamp expiryDate;
   final List<String> applicableServices;
 
+  /// Complete Firestore document data.
+  ///
+  /// This keeps optional promo fields (description, shortDescription,
+  /// badgeText, termsAndConditions, etc.) available to shared UI components.
+  final Map<String, dynamic> rawData;
+
   PromoCode({
     required this.id,
     required this.code,
@@ -31,27 +37,59 @@ class PromoCode {
     required this.perUserLimit,
     required this.expiryDate,
     required this.applicableServices,
+    this.rawData = const <String, dynamic>{},
   });
 
   factory PromoCode.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
 
+    double getDouble(String key) {
+      final value = data[key];
+
+      if (value is num) return value.toDouble();
+      if (value is String) return double.tryParse(value) ?? 0.0;
+
+      return 0.0;
+    }
+
+    int getInt(String key, [int defaultValue = 0]) {
+      final value = data[key];
+
+      if (value is num) return value.toInt();
+      if (value is String) return int.tryParse(value) ?? defaultValue;
+
+      return defaultValue;
+    }
+
+    Timestamp getExpiryDate() {
+      final value = data['expiryDate'];
+
+      if (value is Timestamp) return value;
+      if (value is DateTime) return Timestamp.fromDate(value);
+
+      // Keep documents with a missing expiry date visible for inspection.
+      return Timestamp.fromDate(DateTime(2100, 1, 1));
+    }
+
     return PromoCode(
       id: doc.id,
-      code: data['code'] ?? '',
-      title: data['title'] ?? '',
-      discountType: data['discountType'] ?? 'percentage',
-      discountValue: (data['discountValue'] ?? 0).toDouble(),
-      maxDiscount: (data['maxDiscount'] ?? 0).toDouble(),
-      minOrderValue: (data['minOrderValue'] ?? 0).toDouble(),
-      firstBookingOnly: data['firstBookingOnly'] ?? false,
-      isActive: data['isActive'] ?? true,
-      usageLimit: data['usageLimit'] ?? 0,
-      usedCount: data['usedCount'] ?? 0,
-      perUserLimit: data['perUserLimit'] ?? 1,
-      expiryDate: data['expiryDate'] ?? Timestamp.now(),
-      applicableServices:
-      List<String>.from(data['applicableServices'] ?? []),
+      code: data['code']?.toString() ?? '',
+      title: data['title']?.toString() ?? '',
+      discountType: data['discountType']?.toString() ?? 'percentage',
+      discountValue: getDouble('discountValue'),
+      maxDiscount: getDouble('maxDiscount'),
+      minOrderValue: getDouble('minOrderValue'),
+      firstBookingOnly: data['firstBookingOnly'] == true,
+      isActive: data['isActive'] != false,
+      usageLimit: getInt('usageLimit'),
+      usedCount: getInt('usedCount'),
+      perUserLimit: getInt('perUserLimit', 1),
+      expiryDate: getExpiryDate(),
+      applicableServices: (data['applicableServices'] as List?)
+          ?.map((e) => e.toString())
+          .toList() ??
+          [],
+      rawData: Map<String, dynamic>.from(data),
     );
   }
 }

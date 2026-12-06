@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:the_wash/models/support_ticket_model.dart';
 
+import '../theme/support_theme.dart';
+
 class PrioritySelector extends StatelessWidget {
   final SupportTicketPriority selectedPriority;
   final ValueChanged<SupportTicketPriority> onChanged;
+  final bool showTitle;
 
   const PrioritySelector({
     super.key,
     required this.selectedPriority,
     required this.onChanged,
+    this.showTitle = false,
   });
 
   @override
@@ -16,30 +20,30 @@ class PrioritySelector extends StatelessWidget {
     final priorities = [
       _PriorityItem(
         priority: SupportTicketPriority.low,
-        title: "Low",
-        subtitle: "General questions",
-        color: Colors.green,
+        title: 'Low',
+        subtitle: 'General questions or non-urgent requests',
+        color: SupportColors.low,
         icon: Icons.keyboard_arrow_down_rounded,
       ),
       _PriorityItem(
         priority: SupportTicketPriority.medium,
-        title: "Medium",
-        subtitle: "Need assistance",
-        color: Colors.orange,
+        title: 'Medium',
+        subtitle: 'Standard assistance needed',
+        color: SupportColors.medium,
         icon: Icons.remove_rounded,
       ),
       _PriorityItem(
         priority: SupportTicketPriority.high,
-        title: "High",
-        subtitle: "Service issue",
-        color: Colors.deepOrange,
+        title: 'High',
+        subtitle: 'Service or booking issue impacting plans',
+        color: SupportColors.high,
         icon: Icons.keyboard_arrow_up_rounded,
       ),
       _PriorityItem(
         priority: SupportTicketPriority.critical,
-        title: "Critical",
-        subtitle: "Immediate attention",
-        color: Colors.red,
+        title: 'Critical',
+        subtitle: 'Urgent issue requiring immediate attention',
+        color: SupportColors.critical,
         icon: Icons.priority_high_rounded,
       ),
     ];
@@ -47,20 +51,17 @@ class PrioritySelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          "Priority",
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+        if (showTitle) ...[
+          const Text(
+            'Priority',
+            style: SupportTextStyles.subtitle,
           ),
-        ),
-
-        const SizedBox(height: 12),
-
+          const SizedBox(height: SupportSpacing.sm + 4),
+        ],
         ...priorities.map(
               (item) =>
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: SupportSpacing.sm + 2),
                 child: _PriorityCard(
                   item: item,
                   selected: item.priority == selectedPriority,
@@ -86,87 +87,89 @@ class _PriorityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected
-              ? item.color.withOpacity(.12)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected
-                ? item.color
-                : Colors.grey.shade300,
-            width: selected ? 2 : 1,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: SupportRadius.md,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: SupportAnimation.fast,
+          padding: const EdgeInsets.symmetric(
+            horizontal: SupportSpacing.sm + 6,
+            vertical: SupportSpacing.sm + 4,
           ),
-          boxShadow: selected
-              ? [
-            BoxShadow(
-              color: item.color.withOpacity(.15),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+          decoration: BoxDecoration(
+            color: selected
+                ? item.color.withOpacity(0.08)
+                : SupportColors.card,
+            borderRadius: SupportRadius.md,
+            border: Border.all(
+              color: selected ? item.color : SupportColors.divider,
+              width: selected ? 1.75 : 1,
             ),
-          ]
-              : null,
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: item.color.withOpacity(.12),
-              child: Icon(
-                item.icon,
-                color: item.color,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: item.color.withOpacity(selected ? 0.16 : 0.10),
+                  borderRadius: SupportRadius.sm,
+                ),
+                child: Icon(
+                  item.icon,
+                  color: item.color,
+                  size: 20,
+                ),
               ),
-            ),
-
-            const SizedBox(width: 14),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
+              const SizedBox(width: SupportSpacing.sm + 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: SupportTextStyles.subtitle.copyWith(
+                        fontSize: 14.5,
+                        color: SupportColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.subtitle,
+                      style: SupportTextStyles.caption.copyWith(
+                        color: SupportColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: SupportSpacing.sm),
+              AnimatedSwitcher(
+                duration: SupportAnimation.fast,
+                child: selected
+                    ? Icon(
+                  Icons.check_circle_rounded,
+                  key: ValueKey(item.title),
+                  color: item.color,
+                  size: 20,
+                )
+                    : Container(
+                  key: const ValueKey('unselected'),
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: SupportColors.divider,
+                      width: 1.5,
                     ),
                   ),
-
-                  const SizedBox(height: 4),
-
-                  Text(
-                    item.subtitle,
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-
-            AnimatedSwitcher(
-              duration:
-              const Duration(milliseconds: 250),
-              child: selected
-                  ? Icon(
-                Icons.check_circle,
-                key: ValueKey(item.title),
-                color: item.color,
-              )
-                  : const SizedBox(
-                key: ValueKey("empty"),
-                width: 24,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

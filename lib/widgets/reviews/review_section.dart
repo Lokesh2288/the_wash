@@ -21,42 +21,37 @@ class ReviewSection extends StatefulWidget {
 class _ReviewSectionState extends State<ReviewSection> {
   int visibleReviews = 5;
 
+  static const Color _orange = Color(0xFFFF8A00);
+  static const Color _navy = Color(0xFF252D3A);
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
-          .collection("reviews")
-          .where("serviceId", isEqualTo: widget.serviceId)
-          .where("isApproved", isEqualTo: true)
-          .where("isHidden", isEqualTo: false)
-          .orderBy("createdAt", descending: true)
+          .collection('reviews')
+          .where('serviceId', isEqualTo: widget.serviceId)
+          .where('isApproved', isEqualTo: true)
+          .where('isHidden', isEqualTo: false)
+          .orderBy('createdAt', descending: true)
           .snapshots(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return const SizedBox();
-        }
+        if (!snapshot.hasData) return const SizedBox();
 
         final docs = snapshot.data!.docs;
+        if (docs.isEmpty) return _emptyReview(context);
 
-        if (docs.isEmpty) {
-          return _emptyReview(context);
-        }
+        var totalRating = 0.0;
+        var five = 0;
+        var four = 0;
+        var three = 0;
+        var two = 0;
+        var one = 0;
 
-        double average = 0;
-
-        int five = 0;
-        int four = 0;
-        int three = 0;
-        int two = 0;
-        int one = 0;
-
-        for (var doc in docs) {
+        for (final doc in docs) {
           final data = doc.data() as Map<String, dynamic>;
-
-          final rating = (data["rating"] ?? 0).toInt();
-
-          average += rating;
-
+          final value = data['rating'];
+          final rating = value is num ? value.toInt() : 0;
+          totalRating += rating;
           switch (rating) {
             case 5:
               five++;
@@ -76,75 +71,75 @@ class _ReviewSectionState extends State<ReviewSection> {
           }
         }
 
-        average = average / docs.length;
+        final average = totalRating / docs.length;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Title and Write Review Button side-by-side
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  "Customer Reviews (${docs.length})",
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.5,
+                Expanded(
+                  child: Text(
+                    'Customer Reviews (${docs.length})',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      color: _navy,
+                    ),
                   ),
                 ),
                 TextButton.icon(
                   onPressed: widget.onWriteReview,
-                  icon: const Icon(Icons.edit_calendar_outlined, size: 16,
-                      color: Color(0xFFFF8A00)),
+                  icon: const Icon(
+                    Icons.edit_calendar_outlined,
+                    size: 16,
+                    color: _orange,
+                  ),
                   label: const Text(
-                    "Write a Review",
+                    'Write a Review',
                     style: TextStyle(
-                      color: Color(0xFFFF8A00),
+                      color: _orange,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontSize: 13,
                     ),
                   ),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 6),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      horizontal: 8,
+                      vertical: 6,
                     ),
                   ),
                 ),
               ],
             ),
-
-            const SizedBox(height: 16),
-
-            // Side-by-Side Ratings View
+            const SizedBox(height: 12),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-
-                // Left Side: Original Score Layout
                 Expanded(
                   flex: 2,
                   child: Column(
                     children: [
-                      const Text(
-                        "Overall Rating",
+                      Text(
+                        'Overall Rating',
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 5),
                       Text(
                         average.toStringAsFixed(1),
                         style: const TextStyle(
-                          fontSize: 54,
+                          fontSize: 44,
                           height: 1,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: FontWeight.w700,
+                          color: _navy,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: List.generate(
@@ -152,100 +147,84 @@ class _ReviewSectionState extends State<ReviewSection> {
                               (index) =>
                               Icon(
                                 Icons.star_rounded,
-                                size: 20,
+                                size: 17,
                                 color: index < average.round()
-                                    ? Colors.orange
+                                    ? const Color(0xFFFFB224)
                                     : Colors.grey.shade300,
                               ),
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       Text(
-                        "Based on ${docs.length} reviews",
+                        'Based on ${docs.length} reviews',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 12,
+                          color: Colors.grey.shade500,
+                          fontSize: 10,
                         ),
                       ),
                     ],
                   ),
                 ),
-
-                // Subtle Vertical Divider
                 Container(
-                  height: 110,
+                  height: 112,
                   width: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 12),
                   color: Colors.grey.shade200,
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
                 ),
-
-                // Right Side: Progress Bars
                 Expanded(
                   flex: 3,
                   child: Column(
                     children: [
-                      _ratingBar("Excellent", five, docs.length,
-                          const Color(0xff17A34A)),
-                      const SizedBox(height: 8),
-                      _ratingBar(
-                          "Good", four, docs.length, const Color(0xff17A34A)),
-                      const SizedBox(height: 8),
-                      _ratingBar("Average", three, docs.length,
-                          const Color(0xff17A34A)),
-                      const SizedBox(height: 8),
-                      _ratingBar("Poor", one + two, docs.length,
-                          const Color(0xff17A34A)),
+                      _ratingBar('Excellent', five, docs.length),
+                      const SizedBox(height: 9),
+                      _ratingBar('Good', four, docs.length),
+                      const SizedBox(height: 9),
+                      _ratingBar('Average', three, docs.length),
+                      const SizedBox(height: 9),
+                      _ratingBar('Poor', one + two, docs.length),
                     ],
                   ),
                 ),
               ],
             ),
-
-            const SizedBox(height: 24),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-
-            // Review List
-            ListView.separated(
+            const SizedBox(height: 18),
+            const _DashedLine(),
+            // const SizedBox(height: 14),
+            ListView.builder(
               physics: const NeverScrollableScrollPhysics(),
               shrinkWrap: true,
-              itemCount: visibleReviews > docs.length
-                  ? docs.length
-                  : visibleReviews,
-              separatorBuilder: (_, __) =>
-                  Divider(height: 1, color: Colors.grey.shade100),
-              itemBuilder: (_, index) {
-                return ReviewCard(
-                  review: docs[index],
-                );
-              },
+              itemCount: visibleReviews.clamp(0, docs.length),
+              itemBuilder: (_, index) => ReviewCard(review: docs[index]),
             ),
-
             if (docs.length > 5 && visibleReviews < docs.length)
               Center(
                 child: TextButton(
-                  onPressed: () {
-                    setState(() {
-                      visibleReviews += 5;
-                    });
-                  },
+                  onPressed: () =>
+                      setState(() {
+                        visibleReviews =
+                            (visibleReviews + 5).clamp(0, docs.length);
+                      }),
                   child: const Text(
-                    "Show More Reviews",
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    'Show More Reviews',
+                    style: TextStyle(
+                      color: _orange,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
-
             if (docs.length > 5 && visibleReviews >= docs.length)
               Center(
                 child: TextButton(
-                  onPressed: () {
-                    setState(() {
-                      visibleReviews = 5;
-                    });
-                  },
-                  child: const Text("Show Less"),
+                  onPressed: () => setState(() => visibleReviews = 5),
+                  child: const Text(
+                    'Show Less',
+                    style: TextStyle(
+                      color: _orange,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -254,16 +233,15 @@ class _ReviewSectionState extends State<ReviewSection> {
     );
   }
 
-  Widget _ratingBar(String title, int value, int total, Color color) {
+  Widget _ratingBar(String title, int value, int total) {
     final percent = total == 0 ? 0.0 : value / total;
-
     return Row(
       children: [
         SizedBox(
-          width: 60,
+          width: 57,
           child: Text(
             title,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700),
           ),
         ),
         Expanded(
@@ -271,28 +249,27 @@ class _ReviewSectionState extends State<ReviewSection> {
             borderRadius: BorderRadius.circular(20),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: percent),
-              duration: const Duration(milliseconds: 800),
-              builder: (_, value, __) {
-                return LinearProgressIndicator(
-                  value: value,
-                  minHeight: 6,
-                  backgroundColor: Colors.grey.shade100,
-                  valueColor: AlwaysStoppedAnimation(color),
-                );
-              },
+              duration: const Duration(milliseconds: 700),
+              builder: (_, animatedValue, __) =>
+                  LinearProgressIndicator(
+                    value: animatedValue,
+                    minHeight: 6,
+                    backgroundColor: Colors.grey.shade100,
+                    valueColor: const AlwaysStoppedAnimation(Color(0xFF17A34A)),
+                  ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 7),
         SizedBox(
-          width: 32,
+          width: 30,
           child: Text(
-            "${(percent * 100).toStringAsFixed(0)}%",
+            '${(percent * 100).toStringAsFixed(0)}%',
             textAlign: TextAlign.end,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 10.5,
               color: Colors.grey.shade600,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -303,15 +280,10 @@ class _ReviewSectionState extends State<ReviewSection> {
   Widget _emptyReview(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(30),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-      ),
+      padding: EdgeInsets.zero,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 1. Softer, themed icon container for that premium tech look
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -320,62 +292,75 @@ class _ReviewSectionState extends State<ReviewSection> {
             ),
             child: Icon(
               Icons.chat_bubble_outline_rounded,
-              // Softer edges than sharp icons
-              size: 48,
+              size: 44,
               color: Colors.grey.shade400,
             ),
           ),
-          const SizedBox(height: 20),
-
-          // 2. Clear, modern typography hierarchy
+          const SizedBox(height: 16),
           const Text(
-            "No reviews yet",
+            'No reviews yet',
             style: TextStyle(
               fontSize: 18,
-              // 22 is a bit too loud for modern empty states
-              fontWeight: FontWeight.w600,
-              // Semi-bold looks cleaner than ultra-bold
-              color: Colors.black87,
-              letterSpacing: -0.3,
+              fontWeight: FontWeight.w700,
+              color: _navy,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            "Be the first to share your experience.",
+            'Be the first to share your experience.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 13,
               color: Colors.grey.shade500,
-              height: 1.3,
             ),
           ),
-          const SizedBox(height: 20),
-
-          // 3. Premium, low-friction Action Button (Urban Company / Swiggy style)
+          const SizedBox(height: 16),
           TextButton.icon(
             onPressed: widget.onWriteReview,
-            icon: const Icon(Icons.edit_calendar_outlined, size: 16,
-                color: Color(0xFFFF8A00)),
+            icon: const Icon(Icons.edit_calendar_outlined,
+                size: 16, color: _orange),
             label: const Text(
-              "Write a review",
+              'Write a review',
               style: TextStyle(
-                color: Color(0xFFFF8A00),
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
+                color: _orange,
+                fontWeight: FontWeight.w700,
               ),
             ),
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              backgroundColor: const Color(0xFFFF8A00).withOpacity(0.08),
-              // Soft tint background
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(
-                    100), // Fully pill-shaped is very modern
+              backgroundColor: _orange.withOpacity(0.08),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DashedLine extends StatelessWidget {
+  const _DashedLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Row(
+          children: List.generate(
+            (constraints.maxWidth / 8).floor(),
+                (_) =>
+                Container(
+                  width: 4,
+                  height: 1,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  color: Colors.grey.shade300,
+                ),
+          ),
+        );
+      },
     );
   }
 }

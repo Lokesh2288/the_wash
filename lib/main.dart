@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/localization/app_languages.dart';
+import 'core/localization/language_provider.dart';
+import 'generated/l10n/app_localizations.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:geolocator/geolocator.dart';
@@ -29,13 +32,15 @@ _firebaseMessagingBackgroundHandler(RemoteMessage message,) async {
         .currentPlatform,
   );
 
-  debugPrint(
-    "BACKGROUND MESSAGE:",
-  );
+  debugPrint('BACKGROUND MESSAGE: ${message.data['title'] ?? ''}');
 
-  debugPrint(
-    message.data['title'],
-  );
+  // Marketing campaigns are data-only so Flutter can render their CTA button.
+  // Keep existing transactional notification handling unchanged.
+  if (message.data['type']?.toString() == 'marketingCampaign') {
+    await NotificationService.showCampaignFromBackground(
+      Map<String, dynamic>.from(message.data),
+    );
+  }
 }
 
 Future<void> main() async {
@@ -69,31 +74,6 @@ Future<void> main() async {
 
     await notificationService
         .initialize();
-
-    /// FOREGROUND LISTENER
-    FirebaseMessaging.onMessage
-        .listen(
-
-          (RemoteMessage message) async {
-        debugPrint(
-          "FOREGROUND MESSAGE RECEIVED",
-        );
-
-        debugPrint(
-          message.data['title'],
-        );
-
-        debugPrint(
-          message.data['body'],
-        );
-
-        /// SHOW LOCAL NOTIFICATION
-        await notificationService
-            .showLocalNotification(
-          message,
-        );
-      },
-    );
   } catch (e) {
     debugPrint(
       "Initialization error: $e",
@@ -110,18 +90,18 @@ Future<void> main() async {
   FlutterNativeSplash.remove();
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends ConsumerStatefulWidget {
 
   const MyApp({
     super.key,
   });
 
   @override
-  State<MyApp> createState() =>
+  ConsumerState<MyApp> createState() =>
       _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends ConsumerState<MyApp> {
   bool _checkingLocation = true;
   bool _locationSupported = true;
 
@@ -130,6 +110,8 @@ class _MyAppState extends State<MyApp> {
     super.initState();
 
     _checkLocation();
+    // Restore the user's previously selected app language.
+    ref.read(languageProvider.notifier).loadSavedLanguage();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = navigatorKey.currentContext ?? context;
@@ -222,6 +204,8 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context,) {
+    final locale = ref.watch(languageProvider);
+
     if (_checkingLocation) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -231,6 +215,9 @@ class _MyAppState extends State<MyApp> {
     return MaterialApp(
 
       navigatorKey: navigatorKey,
+      locale: locale,
+      supportedLocales: AppLanguages.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       debugShowCheckedModeBanner: false,
 
       title: 'The Wash',

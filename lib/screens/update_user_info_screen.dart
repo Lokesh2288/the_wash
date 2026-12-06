@@ -17,6 +17,10 @@ class UpdateUserInfoScreen extends StatefulWidget {
 }
 
 class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
+  static const Color _accentColor = Color(0xFFFF5E00);
+  static const Color _accentLightColor = Color(0xFFFF8A00);
+  static const Color _textPrimary = Color(0xFF1F2937);
+
   final _formKey = GlobalKey<FormState>();
   final User? user = FirebaseAuth.instance.currentUser;
 
@@ -39,6 +43,15 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
   void initState() {
     super.initState();
     loadUser();
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    referralController.dispose();
+    super.dispose();
   }
 
   // ================= LOGIC FUNCTIONS =================
@@ -67,11 +80,9 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
         .doc(user!.uid)
         .get();
 
-    final pendingReferral =
-    await ReferralService.getReferralCode();
+    final pendingReferral = await ReferralService.getReferralCode();
 
-    if (pendingReferral != null &&
-        referralController.text.isEmpty) {
+    if (pendingReferral != null && referralController.text.isEmpty) {
       referralController.text = pendingReferral;
     }
 
@@ -112,99 +123,83 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
 
   Future<void> updateProfileData() async {
     if (user == null) return;
+
     setState(() => isLoading = true);
 
-    String uid = user!.uid;
-    final userRef = FirebaseFirestore.instance.collection("users").doc(uid);
-    final userDoc = await userRef.get();
+    try {
+      String uid = user!.uid;
+      final userRef = FirebaseFirestore.instance.collection("users").doc(uid);
+      final userDoc = await userRef.get();
 
-    String referralCode = (userDoc.exists &&
-        userDoc.data()?["referralCode"] != null)
-        ? userDoc["referralCode"]
-        : generateReferralCode(uid);
+      String referralCode =
+      (userDoc.exists && userDoc.data()?["referralCode"] != null)
+          ? userDoc["referralCode"]
+          : generateReferralCode(uid);
 
-    String enteredReferral = referralController.text.trim();
+      String enteredReferral = referralController.text.trim();
 
-    if (enteredReferral.isEmpty) {
-      final autoReferral =
-      await ReferralService.getReferralCode();
+      if (enteredReferral.isEmpty) {
+        final autoReferral = await ReferralService.getReferralCode();
 
-      if (autoReferral != null) {
-        enteredReferral = autoReferral;
+        if (autoReferral != null) {
+          enteredReferral = autoReferral;
+        }
       }
-    }
-    String? referredByUid;
+      String? referredByUid;
 
-    if (enteredReferral.isNotEmpty) {
-      final query = await FirebaseFirestore.instance
-          .collection("users")
-          .where("referralCode", isEqualTo: enteredReferral)
-          .limit(1)
-          .get();
+      if (enteredReferral.isNotEmpty) {
+        final refDoc = await FirebaseFirestore.instance
+            .collection("referralCodes")
+            .doc(enteredReferral)
+            .get();
 
-      if (query.docs.isNotEmpty) {
-        referredByUid = query.docs.first.id;
-        if (referredByUid == uid) {
-          _showSnackBar("You cannot use your own referral code");
-          setState(() => isLoading = false);
+        if (refDoc.exists) {
+          referredByUid = refDoc["uid"] as String;
+
+          if (referredByUid == uid) {
+            _showSnackBar("You cannot use your own referral code");
+            return;
+          }
+        } else {
+          _showSnackBar("Invalid referral code");
           return;
         }
-      } else {
-        _showSnackBar("Invalid referral code");
-        setState(() => isLoading = false);
-        return;
       }
-    }
+      await userRef.set({
+        "name": nameController.text.trim(),
+        "email": emailController.text.trim(),
+        "phone": phoneController.text.trim(),
+        "profileImage": profileImageUrl,
+        "referralCode": referralCode,
+        "referredBy": referredByUid,
+        "profileCompleted": true,
+        "updatedAt": FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
 
-    await userRef.set({
-      "name": nameController.text.trim(),
-      "email": emailController.text.trim(),
-      "phone": phoneController.text.trim(),
-      "profileImage": profileImageUrl,
-      "referralCode": referralCode,
-      "referredBy": referredByUid,
-      "profileCompleted": true,
-      "updatedAt": FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-
-    if (referredByUid != null) {
-      await processReferralReward(referrerUid: referredByUid, newUserUid: uid);
-      await ReferralService.clearReferralCode();
-    }
-
-    setState(() => isLoading = false);
-    if (mounted) Navigator.pop(context);
-  }
-
-  Future<void> processReferralReward(
-      {required String referrerUid, required String newUserUid}) async {
-    final db = FirebaseFirestore.instance;
-    final referrerRef = db.collection("users").doc(referrerUid);
-    final newUserRef = db.collection("users").doc(newUserUid);
-
-    await db.runTransaction((transaction) async {
-      final referrerSnap = await transaction.get(referrerRef);
-      final newUserSnap = await transaction.get(newUserRef);
-
-      int referrerWallet = (referrerSnap.data()?["walletBalance"] ?? 0);
-      int newUserWallet = (newUserSnap.data()?["walletBalance"] ?? 0);
-
-      transaction.update(referrerRef, {
-        "walletBalance": referrerWallet + 50,
-        "referralCount": FieldValue.increment(1),
-      });
-      transaction.update(newUserRef, {
-        "walletBalance": newUserWallet + 20,
-      });
-
-      final referralRef = db.collection("referrals").doc();
-      transaction.set(referralRef, {
-        "referrerUid": referrerUid,
-        "newUserUid": newUserUid,
-        "rewardGiven": true,
+      await FirebaseFirestore.instance
+          .collection("referralCodes")
+          .doc(referralCode)
+          .set({
+        "uid": uid,
         "createdAt": FieldValue.serverTimestamp(),
       });
-    });
+
+      if (referredByUid != null) {
+        await ReferralService.clearReferralCode();
+      }
+
+      if (mounted) {
+        Navigator.pop(context);
+      }
+    } catch (e, st) {
+      debugPrint("updateProfileData error: $e");
+      debugPrintStack(stackTrace: st);
+      _showSnackBar(e.toString());
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
   }
 
   Future<void> sendOtp(String formattedPhone) async {
@@ -319,19 +314,15 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
 
   Future<void> updateFromGoogle() async {
     try {
-      final GoogleSignIn googleSignIn =
-          GoogleSignIn.instance;
+      final GoogleSignIn googleSignIn = GoogleSignIn.instance;
 
       await googleSignIn.initialize();
 
-      final GoogleSignInAccount googleUser =
-      await googleSignIn.authenticate();
+      final GoogleSignInAccount googleUser = await googleSignIn.authenticate();
 
-      final googleAuth =
-          googleUser.authentication;
+      final googleAuth = googleUser.authentication;
 
-      final currentUser =
-          FirebaseAuth.instance.currentUser;
+      final currentUser = FirebaseAuth.instance.currentUser;
 
       if (currentUser == null) return;
 
@@ -342,8 +333,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
 
       // LINK ONLY FIRST TIME
       if (!alreadyLinked) {
-        final credential =
-        GoogleAuthProvider.credential(
+        final credential = GoogleAuthProvider.credential(
           idToken: googleAuth.idToken,
         );
 
@@ -353,22 +343,21 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
       }
 
       // UPDATE DETAILS
-      nameController.text =
-          googleUser.displayName ?? nameController.text;
+      nameController.text = googleUser.displayName ?? nameController.text;
 
-      emailController.text =
-          googleUser.email;
+      emailController.text = googleUser.email;
 
       if (googleUser.photoUrl != null) {
-        profileImageUrl =
-            googleUser.photoUrl;
+        profileImageUrl = googleUser.photoUrl;
 
         await FirebaseFirestore.instance
             .collection("users")
             .doc(currentUser.uid)
             .set({
-          "profileImage":
-          googleUser.photoUrl,
+          "name": googleUser.displayName,
+          "email": googleUser.email,
+          "profileImage": googleUser.photoUrl,
+          "updatedAt": FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       }
 
@@ -395,45 +384,62 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
-              Icons.arrow_back_ios_new, color: Colors.black, size: 20),
+            Icons.arrow_back_ios_new_rounded,
+            color: _textPrimary,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           isFirstTimeUser ? "Complete Profile" : "Profile Settings",
           style: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF1F2937),
-            letterSpacing: -0.4,
+            fontWeight: FontWeight.w700,
+            color: _textPrimary,
+            letterSpacing: -0.3,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: Colors.grey.shade300,
           ),
         ),
       ),
       bottomNavigationBar: _buildBottomButton(),
       body: isLoading
           ? const Center(
-          child: CircularProgressIndicator(color: Color(0xFFFF8A00)))
+        child: CircularProgressIndicator(color: _accentColor),
+      )
           : Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               _buildAvatarHeader(),
-              const SizedBox(height: 30),
-              const Text("PERSONAL DETAILS",
-                  style: TextStyle(fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                      letterSpacing: 1.2)),
+              const SizedBox(height: 22),
+              Text(
+                "Personal details",
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade700,
+                ),
+              ),
               const SizedBox(height: 10),
               _buildInputGroup([
                 _modernField(
@@ -458,70 +464,86 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                   validatorMsg: "Enter phone number",
                 ),
               ]),
-              const SizedBox(height: 22),
-
+              const SizedBox(height: 20),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.grey.shade300,
+                    width: 1.2,
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(
-                          Icons.sync,
-                          color: Color(0xFFFF8A00),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF3F4F6),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.grey.shade300,
+                              width: 1,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.sync_rounded,
+                            color: _accentColor,
+                            size: 19,
+                          ),
                         ),
-                        SizedBox(width: 10),
-                        Text(
+                        const SizedBox(width: 10),
+                        const Text(
                           "Quick Update",
                           style: TextStyle(
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             fontSize: 15,
+                            color: _textPrimary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       "Update your profile details directly from Google account.",
                       style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 13,
+                        color: Colors.grey.shade600,
+                        fontSize: 12.5,
+                        height: 1.35,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,
-                      height: 50,
+                      height: 48,
                       child: OutlinedButton.icon(
                         onPressed: updateFromGoogle,
                         icon: Image.network(
                           'https://cdn-icons-png.flaticon.com/512/281/281764.png',
-                          height: 20,
+                          height: 19,
                         ),
                         label: const Text(
                           "Update/Add Details with Google",
                           style: TextStyle(
-                            color: Colors.black87,
+                            color: _textPrimary,
                             fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: Colors.grey.shade300),
+                          backgroundColor: Colors.white,
+                          side: BorderSide(
+                            color: Colors.grey.shade300,
+                            width: 1.2,
+                          ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                       ),
@@ -529,24 +551,26 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                   ],
                 ),
               ),
-
-              const SizedBox(height: 25),
-              const Text("OFFERS & REFERRALS",
-                  style: TextStyle(fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                      letterSpacing: 1.2)),
+              const SizedBox(height: 20),
+              Text(
+                "Offers & referrals",
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade700,
+                ),
+              ),
               const SizedBox(height: 10),
               _buildInputGroup([
                 _modernField(
                   controller: referralController,
                   label: "Referral Code",
                   hint: "Optional code for bonus",
-                  icon: Icons.redeem,
+                  icon: Icons.redeem_outlined,
                   readOnly: !isFirstTimeUser,
                 ),
               ]),
-              const SizedBox(height: 30),
+              const SizedBox(height: 28),
             ],
           ),
         ),
@@ -555,23 +579,30 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
   }
 
   Widget _buildAvatarHeader() {
-    return Center(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade300, width: 1.2),
+      ),
       child: Column(
         children: [
           Stack(
             children: [
               Container(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: const Color(0xFFFF8A00).withOpacity(0.3),
-                    width: 2,
+                    color: _accentColor.withOpacity(0.55),
+                    width: 1.5,
                   ),
                 ),
                 child: CircleAvatar(
-                  radius: 52,
-                  backgroundColor: Colors.grey.shade100,
+                  radius: 48,
+                  backgroundColor: const Color(0xFFF3F4F6),
                   backgroundImage: profileImage != null
                       ? FileImage(profileImage!)
                       : (profileImageUrl != null
@@ -579,57 +610,61 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                       : null) as ImageProvider?,
                   child: profileImage == null && profileImageUrl == null
                       ? Icon(
-                    Icons.person,
-                    size: 55,
-                    color: Colors.grey[350],
+                    Icons.person_outline_rounded,
+                    size: 48,
+                    color: Colors.grey.shade500,
                   )
                       : null,
                 ),
               ),
               Positioned(
                 bottom: 0,
-                right: 4,
-                child: GestureDetector(
-                  onTap: isUploadingImage ? null : pickProfileImage,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF8A00),
-                      shape: BoxShape.circle,
-                    ),
-                    child: isUploadingImage
-                        ? const SizedBox(
-                      height: 14,
-                      width: 14,
-                      child: CircularProgressIndicator(
+                right: 2,
+                child: Material(
+                  color: _accentColor,
+                  shape: CircleBorder(
+                    side: const BorderSide(color: Colors.white, width: 2),
+                  ),
+                  child: InkWell(
+                    onTap: isUploadingImage ? null : pickProfileImage,
+                    customBorder: const CircleBorder(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: isUploadingImage
+                          ? const SizedBox(
+                        height: 14,
+                        width: 14,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                          : const Icon(
+                        Icons.camera_alt_outlined,
                         color: Colors.white,
-                        strokeWidth: 2,
+                        size: 15,
                       ),
-                    )
-                        : const Icon(
-                      Icons.camera_alt,
-                      color: Colors.white,
-                      size: 16,
                     ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
+          const SizedBox(height: 10),
+          const Text(
             "Upload profile photo",
             style: TextStyle(
-              color: Colors.grey[600],
-              fontSize: 13,
+              color: _textPrimary,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             "Image size must be less than 15KB",
             style: TextStyle(
-              color: Colors.grey[500],
-              fontSize: 11,
+              color: Colors.grey.shade600,
+              fontSize: 11.5,
             ),
           ),
         ],
@@ -641,14 +676,10 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04),
-              blurRadius: 20,
-              offset: const Offset(0, 4)),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade300, width: 1.2),
       ),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       child: Column(children: children),
     );
   }
@@ -664,31 +695,56 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
     TextInputType keyboardType = TextInputType.text,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: TextFormField(
         controller: controller,
         readOnly: readOnly,
         keyboardType: keyboardType,
+        style: const TextStyle(
+          fontSize: 14.5,
+          fontWeight: FontWeight.w500,
+          color: _textPrimary,
+        ),
         validator: (value) =>
-        value == null || value.isEmpty
-            ? validatorMsg
-            : null,
+        value == null || value.isEmpty ? validatorMsg : null,
         decoration: InputDecoration(
           labelText: label,
+          labelStyle: TextStyle(
+            color: Colors.grey.shade600,
+            fontSize: 13.5,
+          ),
+          floatingLabelStyle: const TextStyle(
+            color: _accentColor,
+            fontWeight: FontWeight.w600,
+          ),
           hintText: hint,
-          prefixIcon: Icon(icon, color: const Color(0xFFFF8A00), size: 22),
+          hintStyle: TextStyle(
+            color: Colors.grey.shade400,
+            fontSize: 13.5,
+          ),
+          prefixIcon: Icon(
+            icon,
+            color: Colors.grey.shade600,
+            size: 20,
+          ),
           prefixText: prefixText,
           filled: true,
-          fillColor: readOnly ? const Color(0xFFFAFAFA) : Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none),
+          fillColor: readOnly ? const Color(0xFFF9FAFB) : Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 13,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300, width: 1.2),
+          ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey[100]!, width: 1),
+            borderSide: BorderSide(color: Colors.grey.shade300, width: 1.2),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFFF8A00), width: 1),
+            borderSide: const BorderSide(color: _accentColor, width: 1.5),
           ),
         ),
       ),
@@ -697,36 +753,54 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
 
   Widget _buildBottomButton() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 10, 24, 30),
-      color: Colors.white,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : saveProfile,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(color: Colors.grey.shade300, width: 1.2),
         ),
-        child: Ink(
+      ),
+      child: SizedBox(
+        height: 52,
+        child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-                colors: [Color(0xFFFF8A00), Color(0xFFFF5E00)]),
-            borderRadius: BorderRadius.circular(16),
+            gradient: isLoading
+                ? null
+                : const LinearGradient(
+              colors: [_accentLightColor, _accentColor],
+            ),
+            color: isLoading ? Colors.grey.shade300 : null,
+            borderRadius: BorderRadius.circular(30),
           ),
-          child: Container(
-            height: 56,
-            alignment: Alignment.center,
+          child: ElevatedButton(
+            onPressed: isLoading ? null : saveProfile,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              disabledBackgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              padding: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+            ),
             child: isLoading
-                ? const SizedBox(height: 24,
-                width: 24,
-                child: CircularProgressIndicator(
-                    color: Colors.white, strokeWidth: 2))
+                ? const SizedBox(
+              height: 22,
+              width: 22,
+              child: CircularProgressIndicator(
+                color: Colors.white,
+                strokeWidth: 2,
+              ),
+            )
                 : Text(
-                isFirstTimeUser ? "COMPLETE REGISTRATION" : "SAVE CHANGES",
-                style: const TextStyle(color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16)),
+              isFirstTimeUser ? "COMPLETE REGISTRATION" : "SAVE CHANGES",
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                letterSpacing: 0.3,
+              ),
+            ),
           ),
         ),
       ),
@@ -736,10 +810,9 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
   // ================= OTP DIALOG =================
 
   void showOtpDialog(String newPhone) {
-    List<TextEditingController> otpControllers = List.generate(
-        6, (_) => TextEditingController());
+    List<TextEditingController> otpControllers =
+    List.generate(6, (_) => TextEditingController());
     List<FocusNode> focusNodes = List.generate(6, (_) => FocusNode());
-    int seconds = 60;
     bool verifying = false;
 
     showDialog(
@@ -750,73 +823,120 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
           builder: (context, setModalState) {
             String otp = otpControllers.map((e) => e.text).join();
             return Dialog(
+              backgroundColor: Colors.white,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24)),
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: Colors.grey.shade300, width: 1.2),
+              ),
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(22),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.mark_email_read_outlined, size: 50,
-                        color: Color(0xFFFF8A00)),
-                    const SizedBox(height: 16),
-                    const Text("Verify Phone", style: TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    Text("Enter the code sent to $newPhone",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey[600])),
-                    const SizedBox(height: 25),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F4F6),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.grey.shade300,
+                          width: 1.2,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.mark_email_read_outlined,
+                        size: 36,
+                        color: _accentColor,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      "Verify Phone",
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: _textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "Enter the code sent to $newPhone",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: List.generate(6, (index) {
                         return SizedBox(
-                          width: 40,
+                          width: 38,
                           child: TextField(
                             controller: otpControllers[index],
                             focusNode: focusNodes[index],
                             textAlign: TextAlign.center,
                             keyboardType: TextInputType.number,
                             maxLength: 1,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: _textPrimary,
+                            ),
                             decoration: InputDecoration(
                               counterText: "",
                               enabledBorder: UnderlineInputBorder(
-                                  borderSide: BorderSide(
-                                      color: Colors.grey[300]!)),
+                                borderSide: BorderSide(
+                                  color: Colors.grey.shade300,
+                                  width: 1.5,
+                                ),
+                              ),
                               focusedBorder: const UnderlineInputBorder(
-                                  borderSide: BorderSide(
-                                      color: Color(0xFFFF8A00), width: 2)),
+                                borderSide: BorderSide(
+                                  color: _accentColor,
+                                  width: 2,
+                                ),
+                              ),
                             ),
                             onChanged: (v) {
-                              if (v.isNotEmpty && index < 5) focusNodes[index +
-                                  1].requestFocus();
-                              if (v.isEmpty && index > 0) focusNodes[index - 1]
-                                  .requestFocus();
+                              if (v.isNotEmpty && index < 5) {
+                                focusNodes[index + 1].requestFocus();
+                              }
+                              if (v.isEmpty && index > 0) {
+                                focusNodes[index - 1].requestFocus();
+                              }
                             },
                           ),
                         );
                       }),
                     ),
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 26),
                     SizedBox(
                       width: double.infinity,
-                      height: 50,
+                      height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: otp.length == 6 ? const Color(
-                              0xFFFF8A00) : Colors.grey[300],
+                          backgroundColor:
+                          otp.length == 6 ? _accentColor : Colors.grey.shade300,
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         onPressed: otp.length != 6 || verifying
                             ? null
                             : () async {
                           setModalState(() => verifying = true);
                           try {
-                            final credential = PhoneAuthProvider.credential(
-                                verificationId: _verificationId!, smsCode: otp);
+                            final credential =
+                            PhoneAuthProvider.credential(
+                              verificationId: _verificationId!,
+                              smsCode: otp,
+                            );
                             await user!.updatePhoneNumber(credential);
                             originalPhone = newPhone;
+                            if (!context.mounted) return;
                             Navigator.pop(context);
                             await updateProfileData();
                           } catch (e) {
@@ -825,15 +945,34 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                           }
                         },
                         child: verifying
-                            ? const CircularProgressIndicator(color: Colors
-                            .white)
-                            : const Text("VERIFY", style: TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.bold)),
+                            ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                            : const Text(
+                          "VERIFY",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
-                    TextButton(onPressed: () => Navigator.pop(context),
-                        child: const Text(
-                            "Cancel", style: TextStyle(color: Colors.grey))),
+                    const SizedBox(height: 6),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(
+                        "Cancel",
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

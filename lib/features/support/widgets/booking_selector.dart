@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/support_theme.dart';
+
 /// Replace this with your actual BookingModel
 class BookingItem {
   final String id;
@@ -35,67 +37,106 @@ class BookingSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFFFF8A00);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          "Related Booking",
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 16,
-          ),
+        Row(
+          children: [
+            const Text(
+              'Related Booking',
+              style: SupportTextStyles.subtitle,
+            ),
+            const SizedBox(width: SupportSpacing.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 2,
+              ),
+              decoration: BoxDecoration(
+                color: SupportColors.background,
+                borderRadius: SupportRadius.xs,
+              ),
+              child: Text(
+                bookingLocked ? 'Linked' : 'Optional',
+                style: SupportTextStyles.caption.copyWith(
+                  color: SupportColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
         ),
-
-        const SizedBox(height: 8),
-
+        const SizedBox(height: SupportSpacing.sm),
         if (bookingLocked && selectedBooking != null)
           _BookingCard(
             booking: selectedBooking!,
-            enabled: false,
+            locked: true,
           )
         else
           DropdownButtonFormField<BookingItem>(
             value: selectedBooking,
             isExpanded: true,
+            icon: const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: SupportColors.textSecondary,
+            ),
             decoration: InputDecoration(
-              hintText: "Select Booking (Optional)",
+              hintText: 'Select a booking (optional)',
+              hintStyle: SupportTextStyles.body.copyWith(
+                color: SupportColors.textHint,
+              ),
               prefixIcon: const Icon(
                 Icons.calendar_today_rounded,
-                color: primary,
+                size: 20,
+                color: SupportColors.primary,
               ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: SupportSpacing.md,
+                vertical: 14,
+              ),
+              filled: true,
+              fillColor: SupportColors.card,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: SupportRadius.md,
+                borderSide: const BorderSide(
+                  color: SupportColors.divider,
+                ),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: SupportRadius.md,
+                borderSide: const BorderSide(
+                  color: SupportColors.divider,
+                ),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: SupportRadius.md,
                 borderSide: const BorderSide(
-                  color: primary,
-                  width: 2,
+                  color: SupportColors.primary,
+                  width: 1.75,
                 ),
               ),
             ),
             items: bookings.map((booking) {
-              return DropdownMenuItem(
+              return DropdownMenuItem<BookingItem>(
                 value: booking,
                 child: Text(
-                  "${booking.bookingNumber} • ${booking.serviceName}",
+                  '${booking.bookingNumber} • ${booking.serviceName}',
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: SupportTextStyles.body.copyWith(
+                    color: SupportColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               );
             }).toList(),
             onChanged: onChanged,
           ),
-
         if (selectedBooking != null && !bookingLocked) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: SupportSpacing.sm + 4),
           _BookingCard(
             booking: selectedBooking!,
-            enabled: true,
+            locked: false,
           ),
         ],
       ],
@@ -105,100 +146,88 @@ class BookingSelector extends StatelessWidget {
 
 class _BookingCard extends StatelessWidget {
   final BookingItem booking;
-  final bool enabled;
+  final bool locked;
 
   const _BookingCard({
     required this.booking,
-    required this.enabled,
+    required this.locked,
   });
 
   @override
   Widget build(BuildContext context) {
-    const orange = Color(0xFFFF8A00);
+    final formattedDate =
+        '${booking.serviceDate.day.toString().padLeft(2, '0')}/${booking
+        .serviceDate.month.toString().padLeft(2, '0')}/${booking.serviceDate
+        .year}';
 
-    return Opacity(
-      opacity: enabled ? 1 : .85,
-      child: Card(
-        elevation: 1,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+    return Container(
+      padding: const EdgeInsets.all(SupportSpacing.sm + 6),
+      decoration: BoxDecoration(
+        color: locked
+            ? SupportColors.background.withOpacity(0.75)
+            : SupportColors.primary.withOpacity(0.05),
+        borderRadius: SupportRadius.md,
+        border: Border.all(
+          color: locked
+              ? SupportColors.divider
+              : SupportColors.primary.withOpacity(0.35),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                height: 52,
-                width: 52,
-                decoration: BoxDecoration(
-                  color: orange.withOpacity(.1),
-                  borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: SupportColors.primary.withOpacity(0.12),
+              borderRadius: SupportRadius.sm,
+            ),
+            child: const Icon(
+              Icons.local_car_wash_rounded,
+              color: SupportColors.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: SupportSpacing.sm + 4),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  booking.serviceName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SupportTextStyles.subtitle.copyWith(fontSize: 14.5),
                 ),
-                child: const Icon(
-                  Icons.local_car_wash_rounded,
-                  color: orange,
-                ),
-              ),
-
-              const SizedBox(width: 14),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      booking.serviceName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      booking.bookingNumber,
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      "${booking.serviceDate.day}/${booking.serviceDate
-                          .month}/${booking.serviceDate.year}",
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: orange.withOpacity(.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  booking.status,
-                  style: const TextStyle(
-                    color: orange,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
+                const SizedBox(height: 2),
+                Text(
+                  '${booking.bookingNumber} • $formattedDate',
+                  style: SupportTextStyles.caption.copyWith(
+                    color: SupportColors.textSecondary,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          const SizedBox(width: SupportSpacing.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 4,
+            ),
+            decoration: BoxDecoration(
+              color: SupportColors.primary.withOpacity(0.12),
+              borderRadius: SupportRadius.xl,
+            ),
+            child: Text(
+              booking.status,
+              style: SupportTextStyles.caption.copyWith(
+                color: SupportColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

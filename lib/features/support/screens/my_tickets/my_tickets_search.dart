@@ -17,11 +17,17 @@ class MyTicketsSearch extends StatelessWidget {
       controller: controller.searchController,
       onChanged: controller.updateSearch,
       textInputAction: TextInputAction.search,
+      style: SupportTextStyles.body.copyWith(
+        color: SupportColors.textPrimary,
+      ),
       decoration: InputDecoration(
-        hintText:
-        'Search by ticket number, subject or booking...',
+        hintText: 'Search by ticket ID, subject, or booking...',
+        hintStyle: SupportTextStyles.body.copyWith(
+          color: SupportColors.textHint,
+        ),
         prefixIcon: const Icon(
           Icons.search_rounded,
+          size: 20,
           color: SupportColors.primary,
         ),
         suffixIcon: ValueListenableBuilder<TextEditingValue>(
@@ -32,20 +38,27 @@ class MyTicketsSearch extends StatelessWidget {
             }
 
             return IconButton(
-              tooltip: 'Clear',
-              icon: const Icon(Icons.close_rounded),
+              tooltip: 'Clear search',
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: SupportColors.textSecondary,
+              ),
               onPressed: controller.clearSearch,
             );
           },
         ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: SupportColors.card,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
+          horizontal: SupportSpacing.md,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: SupportRadius.md,
+          borderSide: const BorderSide(
+            color: SupportColors.divider,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: SupportRadius.md,
@@ -57,7 +70,7 @@ class MyTicketsSearch extends StatelessWidget {
           borderRadius: SupportRadius.md,
           borderSide: const BorderSide(
             color: SupportColors.primary,
-            width: 2,
+            width: 1.75,
           ),
         ),
       ),

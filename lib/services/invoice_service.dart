@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import '../core/services/app_settings_service.dart';
 
 class InvoiceService {
 
@@ -37,6 +38,12 @@ class InvoiceService {
       }
 
       final company = companyDoc.data()!;
+      Map<String, dynamic> invoiceSettings = {};
+      try {
+        invoiceSettings = await AppSettingsService.instance.getInvoiceSettings();
+      } catch (e) {
+        print('Invoice settings unavailable; using company defaults: $e');
+      }
 
       /// BOOKING VALUES
       final bookingId = booking['bookingId'] ?? '';
@@ -80,27 +87,41 @@ class InvoiceService {
       final gstNumber = company['gstNumber'] ?? '';
       final companyPhone = company['phone'] ?? '';
       final companyEmail = company['email'] ?? '';
-      final invoicePrefix = company['invoicePrefix'] ?? 'INV';
+      final invoicePrefix = invoiceSettings['invoicePrefix'] ?? company['invoicePrefix'] ?? 'INV';
       final companyAddress = '${company['addressLine1'] ??
           ''}, ${company['city'] ?? ''}, ${company['state'] ??
           ''} - ${company['pincode'] ?? ''}';
       final invoiceNumber = '$invoicePrefix/${DateTime
           .now()
           .year}/$bookingId';
+      final showGstBreakup = invoiceSettings['showGstBreakup'] is bool
+          ? invoiceSettings['showGstBreakup'] as bool : true;
+      final invoiceTerms = (invoiceSettings['terms'] ?? '').toString().trim();
 
       /// CREATE PDF
       final pdf = pw.Document();
 
       /// OPTIONAL LOGO
-      pw.MemoryImage? logoImage;
+      pw.ImageProvider? logoImage;
       pw.MemoryImage? paidSeal;
       pw.MemoryImage? pendingSeal;
       pw.MemoryImage? failedSeal;
       pw.MemoryImage? refundedSeal;
+      // Prefer the company logo managed from Admin; retain bundled fallback.
       try {
-        final logoBytes = await rootBundle.load('assets/images/logo.png');
-        logoImage = pw.MemoryImage(logoBytes.buffer.asUint8List());
-      } catch (_) {}
+        final logoUrl = (company['logoUrl'] ?? '').toString().trim();
+        if (logoUrl.isNotEmpty) {
+          logoImage = await networkImage(logoUrl);
+        }
+      } catch (e) {
+        print('Company logo URL load error: $e');
+      }
+      if (logoImage == null) {
+        try {
+          final logoBytes = await rootBundle.load('assets/images/logo.png');
+          logoImage = pw.MemoryImage(logoBytes.buffer.asUint8List());
+        } catch (_) {}
+      }
 
       paidSeal = pw.MemoryImage(
         (await rootBundle.load('assets/images/paid_seal.png'))
@@ -129,7 +150,7 @@ class InvoiceService {
       pw.ImageProvider? signatureImage;
 
       try {
-        final signatureUrl = company['signatureUrl'] ?? '';
+        final signatureUrl = invoiceSettings['signatureUrl'] ?? company['signatureUrl'] ?? '';
 
         if (signatureUrl
             .toString()
@@ -440,8 +461,14 @@ class InvoiceService {
                           _totalRow('Referral Discount', -rewardDiscount,
                               isDiscount: true),
                         _totalRow('Taxable Amount', taxableAmount),
-                        _totalRow('CGST', cgst),
-                        _totalRow('SGST', sgst),
+                        if (showGstBreakup && cgst > 0)
+                          _totalRow('CGST', cgst),
+                        if (showGstBreakup && sgst > 0)
+                          _totalRow('SGST', sgst),
+                        if (showGstBreakup && (booking['igst'] ?? 0) > 0)
+                          _totalRow('IGST', (booking['igst'] ?? 0).toDouble()),
+                        if (!showGstBreakup && (cgst + sgst) > 0)
+                          _totalRow('GST', cgst + sgst),
                         pw.Padding(
                           padding: const pw.EdgeInsets.symmetric(vertical: 4),
                           child: pw.Divider(
@@ -547,6 +574,14 @@ class InvoiceService {
                         ),
                       ),
 
+                      if (invoiceTerms.isNotEmpty) ...[
+                        pw.SizedBox(height: 8),
+                        pw.Container(
+                          constraints: const pw.BoxConstraints(maxWidth: 260),
+                          child: pw.Text(invoiceTerms,
+                            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                        ),
+                      ],
                       pw.SizedBox(height: 5),
 
                       pw.Text(

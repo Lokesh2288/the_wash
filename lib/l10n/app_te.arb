@@ -1,0 +1,20 @@
+{
+  "@@locale": "te",
+  "appName": "ది వాష్",
+  "settings": "సెట్టింగ్‌లు",
+  "language": "భాష",
+  "changeLanguage": "భాష మార్చండి",
+  "selectLanguage": "మీకు ఇష్టమైన భాషను ఎంచుకోండి",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "సేవ్ చేయండి",
+  "cancel": "రద్దు చేయండి",
+  "home": "హోమ్",
+  "bookings": "నా బుకింగ్‌లు",
+  "profile": "ప్రొఫైల్",
+  "bookNow": "ఇప్పుడే బుక్ చేయండి",
+  "services": "సేవలు",
+  "notifications": "నోటిఫికేషన్‌లు",
+  "helpSupport": "సహాయం మరియు మద్దతు",
+  "logout": "లాగ్ అవుట్"
+}

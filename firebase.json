@@ -17,7 +17,8 @@
         "*.local"
       ],
       "predeploy": [],
-      "source": "functions"
+      "source": "functions",
+      "runtime": "nodejs22"
     }
   ],
   "flutter": {

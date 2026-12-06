@@ -6,6 +6,7 @@ import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:the_wash/features/settings/screens/change_language_screen.dart';
 
 import 'address_list_screen.dart';
 import 'login_screen.dart';
@@ -151,7 +152,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             }
                         ),
                         _settingsTile(
-                            Icons.translate_rounded, "Language", () {}),
+                            Icons.translate_rounded,
+                            "Language",
+                                () =>
+                                _navigateTo(const ChangeLanguageScreen())),
                         _settingsTile(
                             Icons.star_outline_rounded, "Rate the App", () {}),
                         _settingsTile(
@@ -398,8 +402,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         backgroundColor: const Color(0xFFFFF3E0),
                         foregroundColor: const Color(0xFFFF8A00),
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
                   ],
@@ -471,81 +477,114 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: Stack(
-          children: [
-            BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(color: Colors.black.withOpacity(0.25)),
-            ),
-            Center(
-              child: Dialog(
-                backgroundColor: Colors.transparent,
-                insetPadding: const EdgeInsets.symmetric(horizontal: 35),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 30),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Image.asset("assets/images/logout.png", height: 120),
-                      const SizedBox(height: 15),
-                      const Text("We’ll miss being of service!", style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 8),
-                      const Text("Are You Sure You Want\n to Logout ?", textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Colors.grey, height: 1.5)),
-                      const SizedBox(height: 25),
-                      Row(
+      builder: (_) =>
+          PopScope(
+            canPop: false,
+            child: Stack(
+              children: [
+                BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: Container(color: Colors.black.withOpacity(0.25)),
+                ),
+                Center(
+                  child: Dialog(
+                    backgroundColor: Colors.transparent,
+                    insetPadding: const EdgeInsets.symmetric(horizontal: 35),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 25, vertical: 30),
+                      decoration: BoxDecoration(color: Colors.white,
+                          borderRadius: BorderRadius.circular(22)),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Container(
-                              height: 42,
-                              decoration: BoxDecoration(borderRadius: BorderRadius.circular(30), border: Border.all(color: const Color(0xFFFF8A00), width: 1.5)),
-                              child: TextButton(
-                                onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
-                                child: const Text("Stay Logged In", style: TextStyle(fontSize: 15, color: Color(0xFFFF8A00), fontWeight: FontWeight.w600)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: SizedBox(
-                              height: 42,
-                              child: ElevatedButton(
-                                onPressed: () async {
-                                  HapticFeedback.mediumImpact();
-                                  await FirebaseAuth.instance.signOut();
-                                  if (mounted) {
-                                    Navigator.of(context, rootNavigator: true).pop();
-                                    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (route) => false);
-                                  }
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  elevation: 0,
-                                  backgroundColor: Colors.transparent,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                                ),
-                                child: Ink(
+                          Image.asset("assets/images/logout.png", height: 120),
+                          const SizedBox(height: 15),
+                          const Text("We’ll miss being of service!",
+                              style: TextStyle(
+                                  fontSize: 20, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 8),
+                          const Text("Are You Sure You Want\n to Logout ?",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 14,
+                                  color: Colors.grey,
+                                  height: 1.5)),
+                          const SizedBox(height: 25),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Container(
+                                  height: 42,
                                   decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(30),
-                                    gradient: const LinearGradient(colors: [Color(0xFFFF8A00), Color(0xFFFF5E00)]),
+                                      borderRadius: BorderRadius.circular(30),
+                                      border: Border.all(
+                                          color: const Color(0xFFFF8A00),
+                                          width: 1.5)),
+                                  child: TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(
+                                            context, rootNavigator: true).pop(),
+                                    child: const Text("Stay Logged In",
+                                        style: TextStyle(fontSize: 15,
+                                            color: Color(0xFFFF8A00),
+                                            fontWeight: FontWeight.w600)),
                                   ),
-                                  child: const Center(child: Text("Yes, Logout", style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white))),
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 42,
+                                  child: ElevatedButton(
+                                    onPressed: () async {
+                                      HapticFeedback.mediumImpact();
+                                      await FirebaseAuth.instance.signOut();
+                                      if (mounted) {
+                                        Navigator.of(
+                                            context, rootNavigator: true).pop();
+                                        Navigator
+                                            .of(context)
+                                            .pushAndRemoveUntil(
+                                            MaterialPageRoute(builder: (
+                                                _) => const LoginScreen()), (
+                                            route) => false);
+                                      }
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      elevation: 0,
+                                      backgroundColor: Colors.transparent,
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                              30)),
+                                    ),
+                                    child: Ink(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(30),
+                                        gradient: const LinearGradient(colors: [
+                                          Color(0xFFFF8A00),
+                                          Color(0xFFFF5E00)
+                                        ]),
+                                      ),
+                                      child: const Center(child: Text(
+                                          "Yes, Logout", style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.white))),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
     );
   }
 
@@ -553,77 +592,104 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: Stack(
-          children: [
-            BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(color: Colors.black.withOpacity(0.25)),
-            ),
-            Center(
-              child: Dialog(
-                backgroundColor: Colors.transparent,
-                insetPadding: const EdgeInsets.symmetric(horizontal: 30),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 30),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25)),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.warning_rounded, size: 80, color: Colors.red),
-                      const SizedBox(height: 20),
-                      const Text("Delete Account?", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 12),
-                      const Text("This action is permanent and cannot be undone.", textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Colors.grey)),
-                      const SizedBox(height: 25),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            try {
-                              HapticFeedback.heavyImpact();
-                              final currentUser = FirebaseAuth.instance.currentUser;
-                              if (currentUser != null) {
-                                await FirebaseFirestore.instance.collection("users").doc(currentUser.uid).delete();
-                                await currentUser.delete();
-                              }
-                              if (mounted) {
-                                Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (route) => false);
-                              }
-                            } catch (e) {
-                              if (mounted) {
-                                Navigator.pop(context);
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Re-authentication required.")));
-                              }
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                            elevation: 0,
-                            backgroundColor: Colors.transparent,
-                          ),
-                          child: Ink(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(30),
-                              gradient: const LinearGradient(colors: [Color(0xFFE53935), Color(0xFFB71C1C)]),
+      builder: (_) =>
+          PopScope(
+            canPop: false,
+            child: Stack(
+              children: [
+                BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: Container(color: Colors.black.withOpacity(0.25)),
+                ),
+                Center(
+                  child: Dialog(
+                    backgroundColor: Colors.transparent,
+                    insetPadding: const EdgeInsets.symmetric(horizontal: 30),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 25, vertical: 30),
+                      decoration: BoxDecoration(color: Colors.white,
+                          borderRadius: BorderRadius.circular(25)),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.warning_rounded, size: 80,
+                              color: Colors.red),
+                          const SizedBox(height: 20),
+                          const Text("Delete Account?", style: TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 12),
+                          const Text(
+                              "This action is permanent and cannot be undone.",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                  fontSize: 14, color: Colors.grey)),
+                          const SizedBox(height: 25),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: ElevatedButton(
+                              onPressed: () async {
+                                try {
+                                  HapticFeedback.heavyImpact();
+                                  final currentUser = FirebaseAuth.instance
+                                      .currentUser;
+                                  if (currentUser != null) {
+                                    await FirebaseFirestore.instance.collection(
+                                        "users").doc(currentUser.uid).delete();
+                                    await currentUser.delete();
+                                  }
+                                  if (mounted) {
+                                    Navigator
+                                        .of(context, rootNavigator: true)
+                                        .pushAndRemoveUntil(MaterialPageRoute(
+                                        builder: (_) => const LoginScreen()), (
+                                        route) => false);
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    Navigator.pop(context);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text(
+                                            "Re-authentication required.")));
+                                  }
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30)),
+                                elevation: 0,
+                                backgroundColor: Colors.transparent,
+                              ),
+                              child: Ink(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(30),
+                                  gradient: const LinearGradient(colors: [
+                                    Color(0xFFE53935),
+                                    Color(0xFFB71C1C)
+                                  ]),
+                                ),
+                                child: const Center(child: Text(
+                                    "Delete Permanently", style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white))),
+                              ),
                             ),
-                            child: const Center(child: Text("Delete Permanently", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white))),
                           ),
-                        ),
+                          const SizedBox(height: 12),
+                          TextButton(onPressed: () => Navigator.pop(context),
+                              child: const Text("Cancel", style: TextStyle(
+                                  color: Colors.grey))),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel", style: TextStyle(color: Colors.grey))),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
     );
   }
 
@@ -636,41 +702,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) {
     showDialog(
       context: context,
-      builder: (_) => BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-        child: Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 10),
-                Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
-                const SizedBox(height: 25),
-                Row(
+      builder: (_) =>
+          BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+            child: Dialog(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24)),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(child: TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel", style: TextStyle(color: Colors.grey)))),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: onConfirm,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: isDangerous ? Colors.red : const Color(0xFFFF8A00),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          elevation: 0,
+                    Text(title, style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 10),
+                    Text(subtitle, textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.grey)),
+                    const SizedBox(height: 25),
+                    Row(
+                      children: [
+                        Expanded(child: TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text("Cancel", style: TextStyle(
+                                color: Colors.grey)))),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: onConfirm,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isDangerous
+                                  ? Colors.red
+                                  : const Color(0xFFFF8A00),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12)),
+                              elevation: 0,
+                            ),
+                            child: Text(confirmText, style: const TextStyle(
+                                color: Colors.white)),
+                          ),
                         ),
-                        child: Text(confirmText, style: const TextStyle(color: Colors.white)),
-                      ),
-                    ),
+                      ],
+                    )
                   ],
-                )
-              ],
+                ),
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 }
