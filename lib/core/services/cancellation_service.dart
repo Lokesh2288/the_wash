@@ -18,19 +18,23 @@ class CancellationService {
   static final CancellationService instance = CancellationService._();
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  Future<Map<String, dynamic>> getPolicy({bool forceRefresh = false}) async {
-    try {
-      return await AppSettingsService.instance.getGroup('cancellation', forceRefresh: forceRefresh);
-    } catch (_) {
-      // Backward-compatible default: existing business rule allows cancellation
-      // until two hours before the scheduled service time, with no fee.
-      return <String, dynamic>{};
-    }
+  Future<Map<String, dynamic>> getPolicy({bool forceRefresh = false}) {
+    return AppSettingsService.instance.getCancellationSettings(
+      forceRefresh: forceRefresh,
+    );
   }
 
   Future<CancellationResult> cancelBooking({required String bookingId,
     required DateTime serviceDate, required String reason}) async {
-    final policy = await getPolicy();
+    late final Map<String, dynamic> policy;
+    try {
+      policy = await getPolicy();
+    } catch (_) {
+      return const CancellationResult(
+        success: false,
+        message: 'Unable to load cancellation policy. Please try again.',
+      );
+    }
     final enabled = policy['cancellationEnabled'] != false;
     if (!enabled) return const CancellationResult(success: false, message: 'Booking cancellation is currently unavailable.');
 
