@@ -5,7 +5,8 @@ class ReviewBottomSheet {
   static Future<void> show(BuildContext context, {
     required String bookingId,
     required Map<String, dynamic> bookingData,
-    required String agentId,
+    // required String agentId,
+    String? agentId,
     Map<String, dynamic>? existingReview,
     String? reviewId,
   }) async {
@@ -157,11 +158,11 @@ class ReviewBottomSheet {
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 elevation: 0,
-                                backgroundColor: const Color(0xFF1A1A1A),
+                                backgroundColor: const Color(0xFFFF8A00),
                                 disabledBackgroundColor:
                                 Colors.grey.shade300,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(30),
                                 ),
                               ),
                               onPressed: isLoading
@@ -188,10 +189,16 @@ class ReviewBottomSheet {
                                       "updatedAt": FieldValue.serverTimestamp(),
                                     });
 
-                                    await updateAgentRating(
-                                      agentId: agentId,
-                                      newRating: rating,
-                                      oldRating: oldRating,
+                                    if (agentId != null && agentId.isNotEmpty) {
+                                      await updateAgentRating(
+                                        agentId: agentId,
+                                        newRating: rating,
+                                        oldRating: oldRating,
+                                      );
+                                    }
+
+                                    await updateServiceRating(
+                                      serviceId: bookingData["serviceId"],
                                     );
                                   } else {
                                     // Get user details
@@ -204,13 +211,17 @@ class ReviewBottomSheet {
                                     final userData = userDoc.data() ?? {};
 
                                     // Get agent details
-                                    final agentDoc = await FirebaseFirestore
-                                        .instance
-                                        .collection("agents")
-                                        .doc(agentId)
-                                        .get();
+                                    Map<String, dynamic> agentData = {};
 
-                                    final agentData = agentDoc.data() ?? {};
+                                    if (agentId != null && agentId.isNotEmpty) {
+                                      final agentDoc = await FirebaseFirestore
+                                          .instance
+                                          .collection("agents")
+                                          .doc(agentId)
+                                          .get();
+
+                                      agentData = agentDoc.data() ?? {};
+                                    }
 
                                     await FirebaseFirestore.instance
                                         .collection('reviews')
@@ -221,7 +232,8 @@ class ReviewBottomSheet {
                                       /// User
                                       "userId": bookingData["userId"],
                                       "userName": userData["name"] ?? "",
-                                      "userPhoto": userData["photo"] ?? "",
+                                      "userPhoto": userData["profileImage"] ??
+                                          "",
 
                                       /// Agent
                                       "agentId": agentId,
@@ -259,9 +271,15 @@ class ReviewBottomSheet {
                                       "isReviewed": true,
                                     });
 
-                                    await updateAgentRating(
-                                      agentId: agentId,
-                                      newRating: rating,
+                                    if (agentId != null && agentId.isNotEmpty) {
+                                      await updateAgentRating(
+                                        agentId: agentId,
+                                        newRating: rating,
+                                      );
+                                    }
+
+                                    await updateServiceRating(
+                                      serviceId: bookingData["serviceId"],
                                     );
                                   }
 
@@ -325,7 +343,8 @@ class ReviewBottomSheet {
                                 style: const TextStyle(
                                   fontSize: 16,
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.2,
                                 ),
                               ),
                             ),
@@ -344,10 +363,12 @@ class ReviewBottomSheet {
   }
 
   static Future<void> updateAgentRating({
-    required String agentId,
+    // required String agentId,
+    String? agentId,
     required double newRating,
     double? oldRating,
   }) async {
+    if (agentId == null || agentId.isEmpty) return;
     try {
       final agentRef =
       FirebaseFirestore.instance.collection('agents').doc(agentId);
@@ -378,6 +399,38 @@ class ReviewBottomSheet {
       });
     } catch (e) {
       debugPrint("Rating update error: $e");
+    }
+  }
+
+  static Future<void> updateServiceRating({
+    required String serviceId,
+  }) async {
+    try {
+      final reviews = await FirebaseFirestore.instance
+          .collection("reviews")
+          .where("serviceId", isEqualTo: serviceId)
+          .where("isApproved", isEqualTo: true)
+          .where("isHidden", isEqualTo: false)
+          .get();
+
+      double total = 0;
+
+      for (final doc in reviews.docs) {
+        total += (doc["rating"] as num).toDouble();
+      }
+
+      final average =
+      reviews.docs.isEmpty ? 0 : total / reviews.docs.length;
+
+      await FirebaseFirestore.instance
+          .collection("services")
+          .doc(serviceId)
+          .update({
+        "rating": double.parse(average.toStringAsFixed(1)),
+        "totalReviews": reviews.docs.length,
+      });
+    } catch (e) {
+      debugPrint("Service rating update error: $e");
     }
   }
 }

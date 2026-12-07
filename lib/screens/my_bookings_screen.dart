@@ -2,12 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import '../core/services/cancellation_service.dart';
 
 import 'home_screen.dart';
 import 'booking_details_page.dart';
-import 'payment_page.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key});
@@ -16,58 +14,301 @@ class MyBookingsScreen extends StatefulWidget {
   State<MyBookingsScreen> createState() => _MyBookingsScreenState();
 }
 
-class _MyBookingsScreenState extends State<MyBookingsScreen>
-    with SingleTickerProviderStateMixin {
+class _MyBookingsScreenState extends State<MyBookingsScreen> {
+  static const Color _primaryOrange = Color(0xFFFF5500);
+  static const Color _primaryOrangeSoft = Color(0xFFFFF2EC);
+  static const Color _bgSurface = Color(0xFFF8F9FA);
+  static const Color _inkDark = Color(0xFF1C1C1C);
+  static const Color _mutedText = Color(0xFF696969);
+  static const Color _borderColor = Color(0xFFE5E7EB);
+  static const int _pageStep = 10;
 
-  late TabController _tabController;
+  final TextEditingController _searchController = TextEditingController();
+  final GlobalKey _filterIconKey = GlobalKey();
 
-  final ScrollController _upcomingController = ScrollController();
-  final ScrollController _completedController = ScrollController();
-  final ScrollController _cancelledController = ScrollController();
-
-  int _upcomingVisible = 4;
-  int _completedVisible = 4;
-  int _cancelledVisible = 4;
-
-  int _getVisibleCount(String type) {
-    switch (type) {
-      case "upcoming":
-        return _upcomingVisible;
-
-      case "completed":
-        return _completedVisible;
-
-      case "cancelled":
-        return _cancelledVisible;
-
-      default:
-        return 4;
-    }
-  }
-
-  ScrollController _getController(String type) {
-    switch (type) {
-      case "upcoming":
-        return _upcomingController;
-
-      case "completed":
-        return _completedController;
-
-      case "cancelled":
-        return _cancelledController;
-
-      default:
-        return _upcomingController;
-    }
-  }
+  String searchQuery = "";
+  String selectedStatusFilter =
+      "all"; // "all", "upcoming", "completed", "cancelled"
+  String selectedServiceFilter =
+      "all"; // "all", "car_wash", "ac_cleaning", "solar_cleaning", "pick&drop_laundry", "watertank_cleaning", "cleaning"
+  String selectedDatePreset =
+      "all_time"; // "all_time", "this_month", "last_30", "custom"
+  DateTimeRange? selectedDateRange;
+  int visibleCount = _pageStep;
 
   @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 3, vsync: this,);
-    _tabController.addListener(() {
-      setState(() {});
-    });
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool _isActiveBooking(Map<String, dynamic> data) {
+    if (data["isActive"] == false) return false;
+    final String status =
+    (data["status"] ?? "pending").toString().trim().toLowerCase();
+    if (status == "completed" ||
+        status == "cancelled" ||
+        status == "canceled") {
+      return false;
+    }
+    return true;
+  }
+
+  void _applyDatePreset(String preset) async {
+    final now = DateTime.now();
+    if (preset == "all_time") {
+      setState(() {
+        selectedDatePreset = "all_time";
+        selectedDateRange = null;
+        visibleCount = _pageStep;
+      });
+    } else if (preset == "this_month") {
+      final start = DateTime(now.year, now.month, 1);
+      setState(() {
+        selectedDatePreset = "this_month";
+        selectedDateRange = DateTimeRange(start: start, end: now);
+        visibleCount = _pageStep;
+      });
+    } else if (preset == "last_30") {
+      final start = now.subtract(const Duration(days: 30));
+      setState(() {
+        selectedDatePreset = "last_30";
+        selectedDateRange = DateTimeRange(start: start, end: now);
+        visibleCount = _pageStep;
+      });
+    } else if (preset == "custom") {
+      await _showCustomDateBottomSheet();
+    }
+  }
+
+  Future<void> _showCustomDateBottomSheet() async {
+    final picked = await showModalBottomSheet<DateTimeRange>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) =>
+          _CustomDateRangeBottomSheet(
+            initialRange: selectedDateRange,
+          ),
+    );
+
+    if (picked != null) {
+      setState(() {
+        selectedDatePreset = "custom";
+        selectedDateRange = picked;
+        visibleCount = _pageStep;
+      });
+    }
+  }
+
+  Future<void> _openFilterMenu() async {
+    const statusOptions = [
+      ("all", "All Statuses"),
+      ("upcoming", "Upcoming"),
+      ("completed", "Completed"),
+      ("cancelled", "Cancelled"),
+    ];
+
+    const serviceOptions = [
+      ("all", "All Services"),
+      ("car_wash", "Car Wash"),
+      ("ac_cleaning", "AC Cleaning"),
+      ("solar_cleaning", "Solar Cleaning"),
+      ("pick&drop_laundry", "Laundry"),
+      ("watertank_cleaning", "Water Tank"),
+      ("cleaning", "Cleaning"),
+    ];
+
+    final RenderBox? buttonBox =
+    _filterIconKey.currentContext?.findRenderObject() as RenderBox?;
+    final RenderBox? overlayBox =
+    Overlay
+        .of(context)
+        .context
+        .findRenderObject() as RenderBox?;
+
+    if (buttonBox == null || overlayBox == null) return;
+
+    final Offset topRight = buttonBox.localToGlobal(
+      Offset(buttonBox.size.width, buttonBox.size.height + 6),
+      ancestor: overlayBox,
+    );
+
+    final selected = await showMenu<String>(
+      context: context,
+      color: Colors.white,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: _borderColor),
+      ),
+      position: RelativeRect.fromLTRB(
+        topRight.dx - 210,
+        topRight.dy,
+        overlayBox.size.width - topRight.dx,
+        0,
+      ),
+      items: [
+        const PopupMenuItem<String>(
+          enabled: false,
+          height: 30,
+          child: Text(
+            "BOOKING STATUS",
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.7,
+              color: _mutedText,
+            ),
+          ),
+        ),
+        for (final item in statusOptions)
+          PopupMenuItem<String>(
+            value: "status:${item.$1}",
+            height: 40,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  item.$2,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selectedStatusFilter == item.$1
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: selectedStatusFilter == item.$1
+                        ? _primaryOrange
+                        : _inkDark,
+                  ),
+                ),
+                if (selectedStatusFilter == item.$1)
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 18,
+                    color: _primaryOrange,
+                  ),
+              ],
+            ),
+          ),
+        const PopupMenuDivider(height: 8),
+        const PopupMenuItem<String>(
+          enabled: false,
+          height: 30,
+          child: Text(
+            "SERVICE TYPE",
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.7,
+              color: _mutedText,
+            ),
+          ),
+        ),
+        for (final item in serviceOptions)
+          PopupMenuItem<String>(
+            value: "service:${item.$1}",
+            height: 40,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  item.$2,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selectedServiceFilter == item.$1
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: selectedServiceFilter == item.$1
+                        ? _primaryOrange
+                        : _inkDark,
+                  ),
+                ),
+                if (selectedServiceFilter == item.$1)
+                  const Icon(
+                    Icons.check_rounded,
+                    size: 18,
+                    color: _primaryOrange,
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+
+    if (selected != null) {
+      setState(() {
+        if (selected.startsWith("status:")) {
+          selectedStatusFilter = selected.replaceFirst("status:", "");
+        } else if (selected.startsWith("service:")) {
+          selectedServiceFilter = selected.replaceFirst("service:", "");
+        }
+        visibleCount = _pageStep;
+      });
+    }
+  }
+
+  bool _matchesStatusFilter(Map<String, dynamic> data, String statusFilter) {
+    if (statusFilter == "all") return true;
+    final String status = (data["status"] ?? "").toString();
+    if (statusFilter == "upcoming") {
+      return status != "completed" && status != "cancelled";
+    }
+    if (statusFilter == "completed") {
+      return status == "completed";
+    }
+    if (statusFilter == "cancelled") {
+      return status == "cancelled";
+    }
+    return true;
+  }
+
+  bool _matchesServiceFilter(Map<String, dynamic> data, String filter) {
+    if (filter == "all") return true;
+    final sid =
+    (data["serviceId"] ?? "cleaning").toString().trim().toLowerCase();
+    final normalized = sid.isEmpty ? "cleaning" : sid;
+    return normalized == filter;
+  }
+
+  bool _matchesSearch(Map<String, dynamic> data, String query) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+
+    final serviceName = (data["serviceName"] ?? "").toString().toLowerCase();
+    final bookingCode = (data["bookingId"] ?? "").toString().toLowerCase();
+    final timeSlot = (data["timeSlot"] ?? "").toString().toLowerCase();
+    final price =
+    (data["totalAmount"] ?? data["amount"] ?? data["price"] ?? "")
+        .toString()
+        .toLowerCase();
+
+    return serviceName.contains(q) ||
+        bookingCode.contains(q) ||
+        timeSlot.contains(q) ||
+        price.contains(q);
+  }
+
+  String _formatPrice(Map<String, dynamic> data) {
+    final raw = data['totalAmount'] ?? data['amount'] ?? data['price'] ?? 0;
+    if (raw is num) {
+      final hasDecimals = raw % 1 != 0;
+      final formatter = NumberFormat(
+        hasDecimals ? '#,##,##0.00' : '#,##,##0',
+        'en_IN',
+      );
+      return "₹${formatter.format(raw)}";
+    }
+    final parsed =
+    num.tryParse(raw.toString().replaceAll(RegExp(r'[^\d.]'), ''));
+    if (parsed != null) {
+      final hasDecimals = parsed % 1 != 0;
+      final formatter = NumberFormat(
+        hasDecimals ? '#,##,##0.00' : '#,##,##0',
+        'en_IN',
+      );
+      return "₹${formatter.format(parsed)}";
+    }
+    return "₹0";
   }
 
   /// ================= CANCEL BOTTOM SHEET =================
@@ -80,25 +321,45 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (context) {
         return StatefulBuilder(
-          builder: (context, setState) {
+          builder: (context, setSheetState) {
             return Container(
-              color: Colors.white,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
               child: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  16,
+                  20,
+                  MediaQuery
+                      .of(context)
+                      .viewInsets
+                      .bottom + 20,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: _borderColor,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(
+                              Icons.close_rounded, color: _inkDark),
                           onPressed: () => Navigator.pop(context),
                         ),
                         const Expanded(
@@ -107,104 +368,105 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                               "Cancel your booking",
                               style: TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
+                                color: _inkDark,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 40)
+                        const SizedBox(width: 48),
                       ],
                     ),
-
-                    const SizedBox(height: 20),
-
+                    const SizedBox(height: 16),
                     const Text(
                       "Reason for cancelling",
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: _inkDark,
+                      ),
                     ),
-
                     const SizedBox(height: 10),
-
                     DropdownButtonFormField<String>(
-                      initialValue: reason,
+                      value: reason,
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: _borderColor),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: _borderColor),
                         ),
                       ),
                       items: const [
-
                         DropdownMenuItem(
                           value: "I booked by accident",
                           child: Text("I booked by accident"),
                         ),
-
                         DropdownMenuItem(
                           value: "Changed my plans",
                           child: Text("Changed my plans"),
                         ),
-
                         DropdownMenuItem(
                           value: "Booked wrong service",
                           child: Text("Booked wrong service"),
                         ),
-
                         DropdownMenuItem(
                           value: "Not available at home",
                           child: Text("Not available at home"),
                         ),
-
                         DropdownMenuItem(
                           value: "Agent delay",
                           child: Text("Agent delay"),
                         ),
-
                         DropdownMenuItem(
                           value: "Other",
                           child: Text("Other"),
                         ),
                       ],
                       onChanged: (value) {
-                        setState(() {
-                          reason = value!;
-                        });
+                        if (value != null) {
+                          setSheetState(() {
+                            reason = value;
+                          });
+                        }
                       },
                     ),
-
                     const SizedBox(height: 16),
-
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: Colors.blue.shade100,
-                        borderRadius: BorderRadius.circular(8),
+                        color: _primaryOrangeSoft,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _primaryOrange.withValues(alpha: 0.25),
+                        ),
                       ),
                       child: const Text(
                         "No cancellation fee accrued.\n\nYou can update your booking details from the button below without penalty while your booking is pending provider confirmation.",
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.black54,
+                          color: _mutedText,
+                          height: 1.4,
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey.shade900,
+                          backgroundColor: _primaryOrange,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30),
+                            borderRadius: BorderRadius.circular(14),
                           ),
+                          elevation: 0,
                         ),
                         onPressed: () async {
                           Navigator.pop(context);
-
                           await _cancelBooking(
                             context,
                             bookingId,
@@ -217,39 +479,36 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                           "Cancel booking",
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 16,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 10),
-
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                        },
+                        onPressed: () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(
-                            color: Color(0xFFFF8A00),
-                            width: 1.5,
+                            color: _primaryOrange,
+                            width: 1.2,
                           ),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30),
+                            borderRadius: BorderRadius.circular(14),
                           ),
                         ),
                         child: const Text(
-                          "Reschedule",
+                          "Keep Booking",
                           style: TextStyle(
-                            color: Color(0xFFFF8A00),
+                            color: _primaryOrange,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ),
-
-                    const SizedBox(height: 10),
                   ],
                 ),
               ),
@@ -264,6 +523,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
+    final bool hasActiveFilter =
+        selectedStatusFilter != "all" || selectedServiceFilter != "all";
 
     if (user == null) {
       return const Scaffold(
@@ -272,17 +533,17 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
-
+      backgroundColor: _bgSurface,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0.5,
+        surfaceTintColor: Colors.white,
         centerTitle: true,
-
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: Colors.black,
+            color: _inkDark,
             size: 20,
           ),
           onPressed: () {
@@ -292,102 +553,186 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
               Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => HomeScreen(),
+                  builder: (_) => const HomeScreen(),
                 ),
                     (route) => false,
               );
             }
           },
         ),
-
         title: const Text(
           "My Bookings",
           style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
             fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: _inkDark,
+            letterSpacing: -0.2,
           ),
         ),
       ),
-
       body: Column(
         children: [
 
-          /// TOP FILTER TABS
+          /// SEARCH FIELD + FILTER DROPDOWN BUTTON
           Container(
-            height: 46,
-            margin: const EdgeInsets.only(
-              top: 8,
-              bottom: 10,
-            ),
-
+            width: double.infinity,
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-
-                _BookingTabChip(
-                  title: "Upcoming",
-                  selected: _tabController.index == 0,
-                  onTap: () {
-                    setState(() {
-                      _tabController.animateTo(0);
-                    });
-                  },
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (value) =>
+                        setState(() {
+                          searchQuery = value;
+                          visibleCount = _pageStep;
+                        }),
+                    style: const TextStyle(fontSize: 14, color: _inkDark),
+                    decoration: InputDecoration(
+                      hintText: "Search bookings",
+                      hintStyle:
+                      const TextStyle(color: _mutedText, fontSize: 14),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: _mutedText,
+                        size: 20,
+                      ),
+                      suffixIcon: searchQuery.isNotEmpty
+                          ? IconButton(
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: _mutedText,
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {
+                            searchQuery = "";
+                            visibleCount = _pageStep;
+                          });
+                        },
+                      )
+                          : null,
+                      filled: true,
+                      fillColor: Colors.white,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: _borderColor),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: _primaryOrange),
+                      ),
+                    ),
+                  ),
                 ),
-
                 const SizedBox(width: 10),
-
-                _BookingTabChip(
-                  title: "Completed",
-                  selected: _tabController.index == 1,
-                  onTap: () {
-                    setState(() {
-                      _tabController.animateTo(1);
-                    });
-                  },
-                ),
-
-                const SizedBox(width: 10),
-
-                _BookingTabChip(
-                  title: "Cancelled",
-                  selected: _tabController.index == 2,
-                  onTap: () {
-                    setState(() {
-                      _tabController.animateTo(2);
-                    });
-                  },
+                InkWell(
+                  key: _filterIconKey,
+                  onTap: _openFilterMenu,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: hasActiveFilter ? _primaryOrangeSoft : Colors
+                          .white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: hasActiveFilter ? _primaryOrange : _borderColor,
+                      ),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Icon(
+                          Icons.filter_alt_outlined,
+                          size: 21,
+                          color: hasActiveFilter ? _primaryOrange : _inkDark,
+                        ),
+                        if (hasActiveFilter)
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: _primaryOrange,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
+            ),
+          ),
+
+          /// DATE FILTER PILLS BAR
+          Container(
+            width: double.infinity,
+            color: Colors.white,
+            padding: const EdgeInsets.only(top: 2, bottom: 10),
+            child: SizedBox(
+              height: 34,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  _DateFilterChip(
+                    label: "All Time",
+                    icon: Icons.history_rounded,
+                    selected: selectedDatePreset == "all_time",
+                    onTap: () => _applyDatePreset("all_time"),
+                  ),
+                  const SizedBox(width: 8),
+                  _DateFilterChip(
+                    label: "This Month",
+                    selected: selectedDatePreset == "this_month",
+                    onTap: () => _applyDatePreset("this_month"),
+                  ),
+                  const SizedBox(width: 8),
+                  _DateFilterChip(
+                    label: "Last 30 Days",
+                    selected: selectedDatePreset == "last_30",
+                    onTap: () => _applyDatePreset("last_30"),
+                  ),
+                  const SizedBox(width: 8),
+                  _DateFilterChip(
+                    label: selectedDatePreset == "custom" &&
+                        selectedDateRange != null
+                        ? "${DateFormat('dd MMM').format(
+                        selectedDateRange!.start)} - ${DateFormat('dd MMM')
+                        .format(selectedDateRange!.end)}"
+                        : "Custom Range",
+                    icon: Icons.calendar_today_rounded,
+                    selected: selectedDatePreset == "custom",
+                    onTap: () => _applyDatePreset("custom"),
+                    hasActiveCustom: selectedDatePreset == "custom",
+                    onClear: () => _applyDatePreset("all_time"),
+                  ),
+                ],
+              ),
             ),
           ),
 
           const Divider(
             height: 1,
             thickness: 1,
-            color: Color(0xFFEDEDED),
+            color: _borderColor,
           ),
 
           Expanded(
-            child: Container(
-
-              color: const Color(0xFFF8F9FA),
-
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-
-                  /// UPCOMING
-                  _buildBookingList(user.uid, "upcoming"),
-
-                  /// COMPLETED
-                  _buildBookingList(user.uid, "completed"),
-
-                  /// CANCELLED
-                  _buildBookingList(user.uid, "cancelled"),
-                ],
-              ),
-            ),
+            child: _buildBookingList(user.uid),
           ),
         ],
       ),
@@ -395,7 +740,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
   }
 
   /// ================= BOOKING LIST =================
-  Widget _buildBookingList(String userId, String type) {
+  Widget _buildBookingList(String userId) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection("bookings")
@@ -403,187 +748,241 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
           .orderBy("serviceDate", descending: true)
           .snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const Center(
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              color: _primaryOrange,
+            ),
+          );
         }
 
         if (!snapshot.hasData) {
           return const SizedBox();
         }
 
-        List<QueryDocumentSnapshot> bookings = snapshot.data!.docs;
-
-        /// FILTER BOOKINGS
-        bookings = bookings.where((doc) {
+        final List<QueryDocumentSnapshot> filteredBookings =
+        snapshot.data!.docs.where((doc) {
           final data = doc.data() as Map<String, dynamic>;
-          String status = data["status"] ?? "";
 
-          if (type == "upcoming") {
-            return status != "completed" && status != "cancelled";
+          if (!_matchesStatusFilter(data, selectedStatusFilter)) {
+            return false;
           }
 
-          if (type == "completed") {
-            return status == "completed";
+          if (!_matchesServiceFilter(data, selectedServiceFilter)) {
+            return false;
           }
 
-          if (type == "cancelled") {
-            return status == "cancelled";
+          if (!_matchesSearch(data, searchQuery)) {
+            return false;
+          }
+
+          if (selectedDateRange != null && data["serviceDate"] != null) {
+            final serviceDate = (data["serviceDate"] as Timestamp).toDate();
+            if (serviceDate.isBefore(selectedDateRange!.start) ||
+                serviceDate.isAfter(
+                  selectedDateRange!.end.add(const Duration(days: 1)),
+                )) {
+              return false;
+            }
           }
 
           return true;
-        }).toList();
+        }).toList()
+          ..sort((a, b) {
+            final aData = a.data() as Map<String, dynamic>;
+            final bData = b.data() as Map<String, dynamic>;
+            final aActive = _isActiveBooking(aData) ? 0 : 1;
+            final bActive = _isActiveBooking(bData) ? 0 : 1;
+            if (aActive != bActive) return aActive.compareTo(bActive);
 
-        final visibleCount = _getVisibleCount(type);
-        final displayedBookings = bookings.take(visibleCount).toList();
-        final hasMore = bookings.length > displayedBookings.length;
+            final aDate = (aData['serviceDate'] as Timestamp?)?.toDate() ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final bDate = (bData['serviceDate'] as Timestamp?)?.toDate() ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            return bDate.compareTo(aDate);
+          });
+
+        final visibleBookings = filteredBookings.take(visibleCount).toList();
+        final bool hasMore = filteredBookings.length > visibleCount;
 
         /// ================= EMPTY STATE =================
-        if (bookings.isEmpty) {
-          String image = "";
-          String title = "";
-          String subtitle = "";
-
-          if (type == "upcoming") {
-            image = "assets/images/no_booking.png";
-            title = "No Upcoming Bookings";
-            subtitle = "Book a service and relax while we handle the rest";
-          }
-
-          if (type == "completed") {
-            image = "assets/images/no_completed_booking.png";
-            title = "No Previous/Completed Bookings";
-            subtitle = "Completed services will appear here";
-          }
-
-          if (type == "cancelled") {
-            image = "assets/images/no_cancelled_booking.png";
-            title = "No Cancelled Bookings";
-            subtitle = "Cancelled bookings will appear here";
-          }
+        if (filteredBookings.isEmpty) {
+          final bool hasActiveFilters = selectedStatusFilter != "all" ||
+              selectedServiceFilter != "all" ||
+              searchQuery
+                  .trim()
+                  .isNotEmpty ||
+              selectedDateRange != null;
 
           return Center(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 30),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-
-                  Image.asset(
-                    image,
-                    height: 180,
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
+              padding: const EdgeInsets.all(24),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
-                  ),
-
-                  const SizedBox(height: 6),
-
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black54,
-                    ),
-                  ),
-
-                  /// BOOK NOW BUTTON ONLY FOR UPCOMING
-                  if (type == "upcoming") ...[
-                    const SizedBox(height: 25),
-
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF8A00),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 30, vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
-                      onPressed: () {
-
-                        /// Navigate to service selection page
-                        Navigator.pop(context);
-                      },
-                      child: const Text(
-                        "Book Now",
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.white,
-                        ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      "assets/images/no_booking.png",
+                      height: 150,
+                      errorBuilder: (_, __, ___) =>
+                      const Icon(
+                        Icons.event_busy_rounded,
+                        size: 44,
+                        color: _mutedText,
                       ),
                     ),
-                  ]
-                ],
+                    const SizedBox(height: 16),
+                    Text(
+                      hasActiveFilters
+                          ? "No bookings found"
+                          : "No Bookings Yet",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: _inkDark,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      hasActiveFilters
+                          ? "Try switching filters, search terms, or date range."
+                          : "Book a service and relax while we handle the rest",
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        color: _mutedText,
+                      ),
+                    ),
+                    if (!hasActiveFilters) ...[
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _primaryOrange,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 28,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text(
+                          "Book Now",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           );
         }
 
-        /// ================= BOOKING LIST =================
+        /// ================= GROUPED BOOKING LIST (ACTIVE ON TOP, MMM yyyy) =================
         return ListView.builder(
-          key: PageStorageKey(type),
-          controller: _getController(type),
-          padding: const EdgeInsets.all(16),
-          itemCount: displayedBookings.length + (hasMore ? 1 : 0),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          itemCount: visibleBookings.length + (hasMore ? 1 : 0),
           itemBuilder: (context, index) {
-            if (index == displayedBookings.length) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Center(
-                  child: OutlinedButton(
-                    onPressed: () {
-                      setState(() {
-                        if (type == "upcoming") {
-                          _upcomingVisible += 4;
-                        } else if (type == "completed") {
-                          _completedVisible += 4;
-                        } else if (type == "cancelled") {
-                          _cancelledVisible += 4;
-                        }
-                      });
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(
-                        color: Color(0xFFFF8A00),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
+            if (index == visibleBookings.length) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: TextButton(
+                    onPressed: () => setState(() => visibleCount += _pageStep),
+                    style: TextButton.styleFrom(
+                      foregroundColor: _primaryOrange,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
+                        horizontal: 16,
+                        vertical: 8,
                       ),
                     ),
                     child: const Text(
-                      "Load More",
+                      "Load more",
                       style: TextStyle(
-                        color: Color(0xFFFF8A00),
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                        decorationColor: _primaryOrange,
                       ),
                     ),
                   ),
                 ),
               );
             }
-            final booking = displayedBookings[index];
+
+            final booking = visibleBookings[index];
             final data = booking.data() as Map<String, dynamic>;
+            final Timestamp? rawDate = data['serviceDate'] as Timestamp?;
+            final DateTime serviceDate = rawDate?.toDate() ?? DateTime.now();
+            final bool isActive = _isActiveBooking(data);
+            final String sectionKey = isActive
+                ? "Active Bookings"
+                : DateFormat('MMM yyyy').format(serviceDate);
 
-            DateTime serviceDate =
-            (data['serviceDate'] as Timestamp).toDate();
+            String? sectionHeader;
+            if (index == 0) {
+              sectionHeader = sectionKey;
+            } else {
+              final prevData =
+              visibleBookings[index - 1].data() as Map<String, dynamic>;
+              final prevDate =
+                  (prevData['serviceDate'] as Timestamp?)?.toDate() ??
+                      DateTime.now();
+              final prevSectionKey = _isActiveBooking(prevData)
+                  ? "Active Bookings"
+                  : DateFormat('MMM yyyy').format(prevDate);
+              if (sectionKey != prevSectionKey) {
+                sectionHeader = sectionKey;
+              }
+            }
 
-            return _bookingCard(
-              context,
-              booking.id,
-              data,
-              serviceDate,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (sectionHeader != null)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: index == 0 ? 2 : 16,
+                      bottom: 8,
+                    ),
+                    child: Text(
+                      sectionHeader,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _inkDark,
+                      ),
+                    ),
+                  ),
+                _bookingCard(
+                  context,
+                  booking.id,
+                  data,
+                  serviceDate,
+                ),
+              ],
             );
           },
         );
@@ -595,297 +994,261 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       String bookingId,
       Map<String, dynamic> data,
       DateTime serviceDate,) {
-    /// ================= SERVICE ICON =================
-    String serviceId = data['serviceId'] ?? "";
-    String status = data['status'] ?? "pending";
-    String iconPath;
+    final String serviceId = data['serviceId'] ?? "";
+    final String status = data['status'] ?? "pending";
+    final String serviceName = (data['serviceName'] ?? "").toString().trim();
+    final String displayServiceName =
+    serviceName.isEmpty ? "Cleaning Service" : serviceName;
+    final String displayBookingId = (data['bookingId'] ?? bookingId).toString();
+    final String formattedPrice = _formatPrice(data);
 
+    String iconPath;
     switch (serviceId) {
       case "car_wash":
         iconPath = "assets/images/icons/car_wash.png";
         break;
-
       case "ac_cleaning":
         iconPath = "assets/images/icons/ac_cleaning.png";
         break;
-
       case "solar_cleaning":
-        iconPath =
-        "assets/images/icons/roofsolar_cleaning.png";
+        iconPath = "assets/images/icons/roofsolar_cleaning.png";
         break;
-
       case "pick&drop_laundry":
-        iconPath =
-        "assets/images/icons/pick&drop_laundry.png";
+        iconPath = "assets/images/icons/pick&drop_laundry.png";
         break;
-
       case "watertank_cleaning":
-        iconPath =
-        "assets/images/icons/watertank_cleaning.png";
+        iconPath = "assets/images/icons/watertank_cleaning.png";
         break;
-
       default:
         iconPath = "assets/images/icons/cleaning.png";
     }
 
-    /// ================= STATUS BADGE =================
     Color statusColor;
     String statusText;
-
     switch (status) {
       case "searching_agent":
         statusColor = Colors.green;
         statusText = "Searching agent";
         break;
-
       case "pending":
-        statusColor = Colors.grey;
+        statusColor = _mutedText;
         statusText = "Pending";
         break;
-
       case "assigned":
         statusColor = Colors.blue;
         statusText = "Assigned";
         break;
-
       case "on_the_way":
         statusColor = Colors.blue;
         statusText = "On the way";
         break;
-
       case "at_location":
         statusColor = Colors.green;
         statusText = "Agent Arrived";
         break;
-
       case "in_progress":
         statusColor = Colors.purple;
         statusText = "Agent working";
         break;
-
-      case "payment":
+      case "payment_pending":
         statusColor = Colors.teal;
         statusText = "Payment";
         break;
-
       case "cancelled":
         statusColor = Colors.red;
         statusText = "Cancelled";
         break;
-
       case "completed":
         statusColor = Colors.green;
         statusText = "Completed";
         break;
-
       default:
-        statusColor = Colors.grey;
+        statusColor = _mutedText;
         statusText = status;
     }
 
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 18),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Column(
         children: [
 
-          /// TOP SECTION
+          /// TOP & MIDDLE SECTION (SERVICE NAME + BOOKING ID IN SAME COLUMN)
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
-                /// HEADER
-                Row(
-                  mainAxisAlignment:
-                  MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  children: [
-
-                    Expanded(
-                      child: Text(
-                        data['serviceName'] ??
-                            "Cleaning Service",
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: Image.asset(
+                    iconPath,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) =>
+                    const Icon(
+                      Icons.cleaning_services_rounded,
+                      color: _mutedText,
+                      size: 24,
                     ),
-
-                    const SizedBox(width: 12),
-
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-
-                          Text(
-                            statusText,
-                            style: TextStyle(
-                              color: statusColor,
-                              fontWeight: FontWeight.w500,
-                              fontSize: 10,
-                              decoration: TextDecoration.none,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
+                const SizedBox(width: 12),
 
-                const SizedBox(height: 16),
-
-                /// MIDDLE CONTENT
-                Row(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  children: [
-
-                    /// ICON
-                    Container(
-                      width: 65,
-                      height: 65,
-                      child: Image.asset(
-                        iconPath,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-
-                    const SizedBox(width: 14),
-
-                    /// DETAILS
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                /// SAME COLUMN FOR SERVICE NAME + BOOKING ID + SCHEDULE
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-
-                          Text(
-                            "Booking Id: #${data['bookingId'] ?? bookingId}",
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w400,
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-
-                          const SizedBox(height: 12),
-
-                          Row(
-                            children: [
-
-                              Icon(
-                                Icons.calendar_month_rounded,
-                                size: 15,
-                                color: Colors.grey.shade600,
-                              ),
-
-                              const SizedBox(width: 6),
-
-                              Text(
-                                DateFormat('dd MMM yyyy').format(serviceDate),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-
-                              const SizedBox(width: 14),
-
-                              Container(
-                                width: 4,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade400,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-
-                              const SizedBox(width: 14),
-
-                              Icon(
-                                Icons.access_time_rounded,
-                                size: 15,
-                                color: Colors.grey.shade600,
-                              ),
-
-                              const SizedBox(width: 6),
-
-                              Expanded(
-                                child: Text(
-                                  data['timeSlot'] ?? "",
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  displayServiceName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: _inkDark,
                                   ),
                                 ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  "#$displayBookingId",
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: _mutedText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              statusText,
+                              style: TextStyle(
+                                color: statusColor,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 10.5,
                               ),
-                            ],
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_month_rounded,
+                            size: 14,
+                            color: _mutedText,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            DateFormat('dd MMM yyyy').format(serviceDate),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: _inkDark,
+                            ),
+                          ),
+                          if ((data['timeSlot'] ?? "")
+                              .toString()
+                              .isNotEmpty) ...[
+                            const SizedBox(width: 10),
+                            Container(
+                              width: 4,
+                              height: 4,
+                              decoration: const BoxDecoration(
+                                color: _mutedText,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Icon(
+                              Icons.access_time_rounded,
+                              size: 14,
+                              color: _mutedText,
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                data['timeSlot'].toString(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: _inkDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
 
-          /// DIVIDER
-          const DashedLine(),
+          const Divider(height: 1, thickness: 1, color: _borderColor),
 
           /// BOTTOM SECTION
           Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
+              horizontal: 14,
+              vertical: 11,
             ),
             child: Row(
               children: [
-
-                /// PRICE SECTION
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-
                       Text(
-                        "₹${data['totalAmount']}",
+                        formattedPrice,
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: _inkDark,
                         ),
                       ),
-
                       const SizedBox(width: 6),
-
                       const Text(
                         "(Excl. Taxes)",
                         style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.black54,
+                          fontSize: 12,
+                          color: _mutedText,
                           fontWeight: FontWeight.w400,
                           decoration: TextDecoration.underline,
                         ),
@@ -893,148 +1256,42 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                     ],
                   ),
                 ),
-
-                /// RIGHT SIDE BUTTONS
-                Row(
-                  children: [
-
-                    /// DETAILS BUTTON
-                    InkWell(
+                InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            BookingDetailsPage(
+                              bookingId: bookingId,
+                            ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _primaryOrange,
                       borderRadius: BorderRadius.circular(30),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                BookingDetailsPage(
-                                  bookingId: bookingId,
-                                ),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFFFF8A00),
-                              Color(0xFFFF5E00),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: const Text(
-                          "View Details",
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                    ),
+                    child: const Text(
+                      "View Details",
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// ================= ACTION BUTTONS =================
-  Widget _actionButtons({
-    required BuildContext context,
-    required String bookingId,
-    required String status,
-    required DateTime serviceDate,
-    required String paymentStatus,
-    required double amount,
-  }) {
-    List<Widget> actions = [];
-
-    actions.add(_textAction(
-      label: "View Booking",
-      color: Colors.black54,
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                BookingDetailsPage(bookingId: bookingId),
-          ),
-        );
-      },
-    ));
-
-    if (status == "pending" || status == "assigned") {
-      actions.add(_verticalDivider());
-
-      actions.add(_textAction(
-        label: "Cancel Booking",
-        color: Colors.red,
-        onTap: () =>
-            _showCancelBottomSheet(
-              context,
-              bookingId,
-              serviceDate,
-              status,
-            ),
-      ));
-    }
-
-    if (paymentStatus == "pending" && status == "payment") {
-      actions.add(_verticalDivider());
-
-      actions.add(_textAction(
-        label: "Make Payment",
-        color: Colors.blue,
-        onTap: () {
-          double subtotal = amount / 1.18; // reverse GST
-          double gst = amount - subtotal;
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  PaymentPage(
-                    bookingId: bookingId,
-                    amount: amount,
-                    subtotal: subtotal,
-                    cgst: gst / 2,
-                    sgst: gst / 2,
-                  ),
-            ),
-          );
-        },
-      ));
-    }
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: actions,
-    );
-  }
-
-  Widget _textAction({
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
       ),
     );
   }
@@ -1045,386 +1302,226 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       DateTime serviceDate,
       String status,
       String reason,) async {
-    if (status == "in-progress" || status == "completed") {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text("Booking cannot be cancelled now")),
-      );
-      return;
-    }
-
-    if (serviceDate
-        .difference(DateTime.now())
-        .inHours < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text(
-                "Cancellation allowed only 2 hours before service")),
-      );
-      return;
-    }
-
-    await FirebaseFirestore.instance
-        .collection("bookings")
-        .doc(bookingId)
-        .update({
-      "status": "cancelled",
-      "isActive": false,
-      "cancelReason": reason,
-      "cancelledAt": FieldValue.serverTimestamp(),
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Booking Cancelled")),
+    final result = await CancellationService.instance.cancelBooking(
+      bookingId: bookingId,
+      serviceDate: serviceDate,
+      reason: reason,
     );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(result.message)));
   }
 
-  Widget _cardProgress(String status) {
-    if (status == "cancelled") {
-      return Row(
-        children: const [
-          Icon(Icons.cancel, color: Colors.red),
-          SizedBox(width: 8),
-          Text(
-            "Booking Cancelled",
-            style: TextStyle(
-              color: Colors.red,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      );
-    }
-
-    final steps = ["pending", "assigned", "in_progress", "completed"];
-
-    int currentIndex = steps.indexOf(status);
-
-    if (currentIndex == -1) currentIndex = 0;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(steps.length, (index) {
-        bool isReached = index <= currentIndex;
-
-        return Expanded(
-          child: Column(
-            children: [
-
-              Row(
-                children: [
-
-                  CircleAvatar(
-                    radius: 10,
-                    backgroundColor: isReached
-                        ? const Color(0xFFFF8A00)
-                        : Colors.grey.shade300,
-                  ),
-
-                  if (index != steps.length - 1)
-                    Expanded(
-                      child: Container(
-                        height: 3,
-                        color: isReached
-                            ? const Color(0xFFFF8A00)
-                            : Colors.grey.shade300,
-                      ),
-                    )
-                ],
-              ),
-
-              const SizedBox(height: 6),
-
-              Text(
-                steps[index].toUpperCase(),
-                style: TextStyle(
-                  fontSize: 10,
-                  color: isReached
-                      ? Colors.black
-                      : Colors.grey,
-                ),
-              )
-            ],
-          ),
-        );
-      }),
-    );
-  }
-
-  /// ================= MODERN STATUS BADGE =================
-  Widget _modernStatusBadge(String status) {
-    Color color;
-
-    switch (status) {
-      case "completed":
-        color = Colors.green;
-        break;
-
-      case "cancelled":
-        color = Colors.red;
-        break;
-
-      case "assigned":
-        color = Colors.blue;
-        break;
-
-      case "in_progress":
-        color = Colors.purple;
-        break;
-
-      case "payment":
-        color = Colors.teal;
-        break;
-
-      default:
-        color = Colors.orange;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 7,
-      ),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: Text(
-        status
-            .replaceAll("_", " ")
-            .toUpperCase(),
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-
-  /// ================= MODERN PROGRESS =================
-  Widget _modernProgress(String status) {
-    final steps = [
-      "pending",
-      "assigned",
-      "in_progress",
-      "completed",
-    ];
-
-    final labels = [
-      "Confirmed",
-      "Assigned",
-      "In Progress",
-      "Completed",
-    ];
-
-    int currentIndex = steps.indexOf(status);
-
-    if (currentIndex == -1) {
-      currentIndex = 0;
-    }
-
-    return Row(
-      children: List.generate(steps.length, (index) {
-        bool completed = index <= currentIndex;
-
-        return Expanded(
-          child: Column(
-            children: [
-
-              Row(
-                children: [
-
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: completed
-                          ? Colors.green
-                          : Colors.grey.shade300,
-                    ),
-                    child: Icon(
-                      completed
-                          ? Icons.check
-                          : Icons.circle,
-                      color: Colors.white,
-                      size: completed ? 18 : 10,
-                    ),
-                  ),
-
-                  if (index != steps.length - 1)
-                    Expanded(
-                      child: Container(
-                        height: 4,
-                        margin: const EdgeInsets.symmetric(horizontal: 6),
-                        decoration: BoxDecoration(
-                          color: completed
-                              ? Colors.green
-                              : Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-
-              const SizedBox(height: 10),
-
-              Text(
-                labels[index],
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: completed
-                      ? Colors.black87
-                      : Colors.grey,
-                ),
-              ),
-            ],
-          ),
-        );
-      }),
-    );
-  }
-
-  /// ================= MODERN BUTTON =================
-  Widget _modernButton({
-    required String title,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: color.withOpacity(0.25),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-
-            Icon(
-              icon,
-              color: color,
-              size: 20,
-            ),
-
-            const SizedBox(width: 8),
-
-            Text(
-              title,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  void dispose() {
-    _upcomingController.dispose();
-    _completedController.dispose();
-    _cancelledController.dispose();
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  Widget _verticalDivider() {
-    return Container(
-      height: 18,
-      width: 1,
-      color: Colors.grey.shade400,
-    );
-  }
 }
 
-/// DASHED LINE
-class DashedLine extends StatelessWidget {
-  const DashedLine({super.key});
+class _DateFilterChip extends StatelessWidget {
+  static const Color _primaryOrange = Color(0xFFFF5500);
+  static const Color _bgSurface = Color(0xFFF8F9FA);
+  static const Color _inkDark = Color(0xFF1C1C1C);
+  static const Color _borderColor = Color(0xFFE5E7EB);
 
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Row(
-          children: List.generate(
-            (constraints.maxWidth / 8).floor(),
-                (index) =>
-                Container(
-                  width: 4,
-                  height: 1,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  color: Colors.grey.shade400,
-                ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _BookingTabChip extends StatelessWidget {
-
-  final String title;
+  final String label;
+  final IconData? icon;
   final bool selected;
   final VoidCallback onTap;
+  final bool hasActiveCustom;
+  final VoidCallback? onClear;
 
-  const _BookingTabChip({
-    required this.title,
+  const _DateFilterChip({
+    required this.label,
+    required this.selected,
     required this.onTap,
-    this.selected = false,
+    this.icon,
+    this.hasActiveCustom = false,
+    this.onClear,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-
-      onTap: onTap,
-
-      child: AnimatedContainer(
-
-        duration: const Duration(milliseconds: 220),
-
-        padding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 10,
-        ),
-
-        decoration: BoxDecoration(
-
-          color: selected
-              ? const Color(0xFF1E1A23)
-              : const Color(0xFFF0F0F5),
-
-          borderRadius: BorderRadius.circular(20),
-        ),
-
-        child: Text(
-
-          title,
-
-          style: TextStyle(
-
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-
-            color: selected
-                ? Colors.white
-                : Colors.black87,
+    return ChoiceChip(
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(
+              icon,
+              size: 14,
+              color: selected ? Colors.white : _inkDark,
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : _inkDark,
+            ),
           ),
-        ),
+          if (hasActiveCustom && onClear != null) ...[
+            const SizedBox(width: 4),
+            GestureDetector(
+              onTap: onClear,
+              child: const Icon(
+                Icons.close_rounded,
+                size: 14,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ],
+      ),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      selectedColor: _primaryOrange,
+      backgroundColor: _bgSurface,
+      side: BorderSide(
+        color: selected ? _primaryOrange : _borderColor,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(999),
+      ),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    );
+  }
+}
+
+class _CustomDateRangeBottomSheet extends StatefulWidget {
+  final DateTimeRange? initialRange;
+
+  const _CustomDateRangeBottomSheet({this.initialRange});
+
+  @override
+  State<_CustomDateRangeBottomSheet> createState() =>
+      _CustomDateRangeBottomSheetState();
+}
+
+class _CustomDateRangeBottomSheetState
+    extends State<_CustomDateRangeBottomSheet> {
+  static const Color _primaryOrange = Color(0xFFFF5500);
+  static const Color _primaryOrangeSoft = Color(0xFFFFF2EC);
+  static const Color _inkDark = Color(0xFF1C1C1C);
+  static const Color _borderColor = Color(0xFFE5E7EB);
+
+  DateTimeRange? _selectedRange;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedRange = widget.initialRange;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: _borderColor,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            "Select Custom Date Range",
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: _inkDark,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ListTile(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: _borderColor),
+            ),
+            tileColor: _primaryOrangeSoft.withValues(alpha: 0.35),
+            leading: const Icon(
+              Icons.calendar_month_rounded,
+              color: _primaryOrange,
+            ),
+            title: Text(
+              _selectedRange == null
+                  ? "Tap to select range"
+                  : "${DateFormat('dd MMM yyyy').format(
+                  _selectedRange!.start)} - ${DateFormat('dd MMM yyyy').format(
+                  _selectedRange!.end)}",
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: _inkDark,
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded, color: _inkDark),
+            onTap: () async {
+              final picked = await showDateRangePicker(
+                context: context,
+                firstDate: DateTime(2022),
+                lastDate: DateTime.now(),
+                initialDateRange: _selectedRange,
+                builder: (context, child) {
+                  return Theme(
+                    data: Theme.of(context).copyWith(
+                      colorScheme: const ColorScheme.light(
+                        primary: _primaryOrange,
+                        onPrimary: Colors.white,
+                        surface: Colors.white,
+                        onSurface: _inkDark,
+                      ),
+                    ),
+                    child: child!,
+                  );
+                },
+              );
+              if (picked != null) {
+                setState(() => _selectedRange = picked);
+              }
+            },
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _primaryOrange,
+                disabledBackgroundColor: _borderColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                elevation: 0,
+              ),
+              onPressed: _selectedRange == null
+                  ? null
+                  : () => Navigator.pop(context, _selectedRange),
+              child: const Text(
+                "Apply Filter",
+                style: TextStyle(
+                  fontSize: 15.5,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
       ),
     );
   }

@@ -11,6 +11,11 @@ class PaymentPage extends StatefulWidget {
   final double cgst;
   final double sgst;
   final double amount;
+  final bool taxEnabled;
+  final double cgstPercent;
+  final double sgstPercent;
+  final double igst;
+  final double gstPercent;
 
   final double packageDiscount;
   final double promoDiscount;
@@ -22,6 +27,11 @@ class PaymentPage extends StatefulWidget {
     required this.cgst,
     required this.sgst,
     required this.subtotal,
+    this.taxEnabled = true,
+    this.cgstPercent = 9,
+    this.sgstPercent = 9,
+    this.igst = 0,
+    this.gstPercent = 18,
     this.packageDiscount = 0,
     this.promoDiscount = 0,
   });
@@ -182,6 +192,15 @@ class _PaymentPageState extends State<PaymentPage> {
       "promoDiscount": widget.promoDiscount,
       "cgst": widget.cgst,
       "sgst": widget.sgst,
+      "igst": widget.igst,
+      "gstPercentage": widget.gstPercent,
+      "taxEnabled": widget.taxEnabled,
+      "taxSettingsSnapshot": {
+        "taxEnabled": widget.taxEnabled,
+        "gstPercent": widget.gstPercent,
+        "cgstPercent": widget.cgstPercent,
+        "sgstPercent": widget.sgstPercent,
+      },
       "totalAmount": widget.amount,
 
       /// PAYMENT
@@ -212,6 +231,12 @@ class _PaymentPageState extends State<PaymentPage> {
       "subtotal": widget.subtotal,
       "packageDiscount": widget.packageDiscount,
       "promoDiscount": widget.promoDiscount,
+      "cgst": widget.cgst,
+      "sgst": widget.sgst,
+      "igst": widget.igst,
+      "gstPercentage": widget.gstPercent,
+      "taxEnabled": widget.taxEnabled,
+      "amountPaid": widget.amount,
 
       /// latest payment info
       "paymentStatus": "paid",
@@ -680,15 +705,21 @@ class _PaymentPageState extends State<PaymentPage> {
                       isDiscount: true,
                     ),
 
-                  _priceRow(
-                    "CGST (9%)",
-                    "₹${widget.cgst.toStringAsFixed(2)}",
-                  ),
-
-                  _priceRow(
-                    "SGST (9%)",
-                    "₹${widget.sgst.toStringAsFixed(2)}",
-                  ),
+                  if (widget.taxEnabled && widget.igst > 0)
+                    _priceRow(
+                      "IGST (${widget.gstPercent.toStringAsFixed(0)}%)",
+                      "₹${widget.igst.toStringAsFixed(2)}",
+                    )
+                  else if (widget.taxEnabled && (widget.cgst > 0 || widget.sgst > 0)) ...[
+                    _priceRow(
+                      "CGST (${widget.cgstPercent.toStringAsFixed(1)}%)",
+                      "₹${widget.cgst.toStringAsFixed(2)}",
+                    ),
+                    _priceRow(
+                      "SGST (${widget.sgstPercent.toStringAsFixed(1)}%)",
+                      "₹${widget.sgst.toStringAsFixed(2)}",
+                    ),
+                  ],
 
                   if (useRewards) _priceRow(
                       "Points Discount", "-₹50.00", isDiscount: true),

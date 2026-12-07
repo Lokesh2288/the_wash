@@ -1,0 +1,21 @@
+{
+  "@@locale": "bn",
+
+  "appName": "দ্য ওয়াশ",
+  "settings": "সেটিংস",
+  "language": "ভাষা",
+  "changeLanguage": "ভাষা পরিবর্তন করুন",
+  "selectLanguage": "আপনার পছন্দের ভাষা নির্বাচন করুন",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "সংরক্ষণ করুন",
+  "cancel": "বাতিল করুন",
+  "home": "হোম",
+  "bookings": "আমার বুকিং",
+  "profile": "প্রোফাইল",
+  "bookNow": "এখনই বুক করুন",
+  "services": "পরিষেবা",
+  "notifications": "বিজ্ঞপ্তি",
+  "helpSupport": "সহায়তা এবং সাপোর্ট",
+  "logout": "লগ আউট"
+}

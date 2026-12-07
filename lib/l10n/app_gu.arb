@@ -1,0 +1,21 @@
+{
+  "@@locale": "gu",
+
+  "appName": "ધ વૉશ",
+  "settings": "સેટિંગ્સ",
+  "language": "ભાષા",
+  "changeLanguage": "ભાષા બદલો",
+  "selectLanguage": "તમારી પસંદગીની ભાષા પસંદ કરો",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "સાચવો",
+  "cancel": "રદ કરો",
+  "home": "હોમ",
+  "bookings": "મારી બુકિંગ્સ",
+  "profile": "પ્રોફાઇલ",
+  "bookNow": "હવે બુક કરો",
+  "services": "સેવાઓ",
+  "notifications": "સૂચનાઓ",
+  "helpSupport": "મદદ અને સપોર્ટ",
+  "logout": "લૉગ આઉટ"
+}

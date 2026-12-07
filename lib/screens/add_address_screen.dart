@@ -10,11 +10,13 @@ import 'map_address_picker.dart';
 class AddAddressScreen extends StatefulWidget {
   final String? addressId;
   final Map<String, dynamic>? addressData;
+  final bool isDefaultAddress;
 
   const AddAddressScreen({
     super.key,
     this.addressId,
     this.addressData,
+    this.isDefaultAddress = true,
   });
 
   @override
@@ -22,6 +24,10 @@ class AddAddressScreen extends StatefulWidget {
 }
 
 class _AddAddressScreenState extends State<AddAddressScreen> {
+  static const Color _accentColor = Color(0xFFFF5E00);
+  static const Color _accentLightColor = Color(0xFFFF8A00);
+  static const Color _textPrimary = Color(0xFF1F2937);
+
   final _formKey = GlobalKey<FormState>();
   final TextEditingController houseController = TextEditingController();
   final TextEditingController areaController = TextEditingController();
@@ -41,23 +47,30 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     super.initState();
     if (widget.addressData != null) {
       _populateData();
+      isDefault = widget.isDefaultAddress;
     } else {
       Future.microtask(() async {
-        final enabled =
-        await LocationHelper
-            .checkLocationEnabled(context);
-
+        final enabled = await LocationHelper.checkLocationEnabled(context);
         if (!enabled) return;
-
         getCurrentLocation();
       });
     }
   }
 
+  @override
+  void dispose() {
+    houseController.dispose();
+    areaController.dispose();
+    cityController.dispose();
+    stateController.dispose();
+    pincodeController.dispose();
+    landmarkController.dispose();
+    super.dispose();
+  }
+
   Future<bool> _isServiceableLocation() async {
     try {
-      final city =
-      cityController.text.trim().toLowerCase();
+      final city = cityController.text.trim().toLowerCase();
 
       final services = await FirebaseFirestore.instance
           .collection("services")
@@ -67,25 +80,16 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
       for (final doc in services.docs) {
         final data = doc.data();
-
-        final areas =
-        List<String>.from(
-          data["serviceArea"] ?? [],
-        );
+        final areas = List<String>.from(data["serviceArea"] ?? []);
 
         for (final area in areas) {
-          serviceAreas.add(
-            area.trim().toLowerCase(),
-          );
+          serviceAreas.add(area.trim().toLowerCase());
         }
       }
 
       return serviceAreas.contains(city);
     } catch (e) {
-      debugPrint(
-        "Service area check error: $e",
-      );
-
+      debugPrint("Service area check error: $e");
       return false;
     }
   }
@@ -99,22 +103,21 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     landmarkController.text = widget.addressData!['landmark'] ?? "";
     selectedLabel = widget.addressData!['label'] ?? "Home";
     if (widget.addressData!['lat'] != null) {
-      selectedLatLng =
-          LatLng(widget.addressData!['lat'], widget.addressData!['lng']);
+      selectedLatLng = LatLng(
+        widget.addressData!['lat'],
+        widget.addressData!['lng'],
+      );
     }
   }
 
   Future<void> getCurrentLocation() async {
     setState(() => loadingLocation = true);
     try {
-      bool serviceEnabled =
-      await Geolocator.isLocationServiceEnabled();
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         setState(() => loadingLocation = false);
         if (!mounted) return;
-        await LocationHelper.checkLocationEnabled(
-          context,
-        );
+        await LocationHelper.checkLocationEnabled(context);
         return;
       }
       LocationPermission permission = await Geolocator.checkPermission();
@@ -126,10 +129,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         return;
       }
       Position position = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high);
+        desiredAccuracy: LocationAccuracy.high,
+      );
       selectedLatLng = LatLng(position.latitude, position.longitude);
       List<Placemark> placemarks = await placemarkFromCoordinates(
-          position.latitude, position.longitude);
+        position.latitude,
+        position.longitude,
+      );
       Placemark place = placemarks.first;
       setState(() {
         areaController.text = place.street ?? "";
@@ -146,11 +152,15 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
   Future<void> openMapPicker() async {
     final result = await Navigator.push(
-        context, MaterialPageRoute(builder: (_) => const MapAddressPicker()));
+      context,
+      MaterialPageRoute(builder: (_) => const MapAddressPicker()),
+    );
     if (result != null && result is Map<String, dynamic>) {
       selectedLatLng = LatLng(result["lat"], result["lng"]);
       List<Placemark> placemarks = await placemarkFromCoordinates(
-          result["lat"], result["lng"]);
+        result["lat"],
+        result["lng"],
+      );
       Placemark place = placemarks.first;
       setState(() {
         areaController.text = place.street ?? result["address"] ?? "";
@@ -177,7 +187,6 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
       if (!mounted) return;
 
-      // Modernized validation popup block
       showDialog(
         context: context,
         builder: (_) {
@@ -185,7 +194,8 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
             backgroundColor: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: Colors.grey.shade300, width: 1.2),
             ),
             child: Padding(
               padding: const EdgeInsets.all(24.0),
@@ -193,57 +203,62 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF8A00).withOpacity(0.1),
+                      color: const Color(0xFFF3F4F6),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.grey.shade300,
+                        width: 1.2,
+                      ),
                     ),
                     child: const Icon(
-                      Icons.location_off_rounded,
-                      color: Color(0xFFFF8A00),
-                      size: 40,
+                      Icons.location_off_outlined,
+                      color: _accentColor,
+                      size: 32,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
                   const Text(
                     "Service Not Available",
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      fontWeight: FontWeight.w700,
+                      color: _textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(
                     "Sorry! We are currently not serving in ${cityController
                         .text.trim()}.\n\nPlease select a different location.",
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.grey[600],
-                      height: 1.5,
+                      color: Colors.grey.shade600,
+                      height: 1.45,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
                   SizedBox(
                     width: double.infinity,
-                    height: 50,
+                    height: 48,
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(context),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF8A00),
+                        backgroundColor: _accentColor,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       child: const Text(
                         "UNDERSTOOD",
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                           color: Colors.white,
+                          letterSpacing: 0.4,
                         ),
                       ),
                     ),
@@ -286,10 +301,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
       newId = doc.id;
     } else {
-      await addressRef
-          .doc(widget.addressId)
-          .update(addressData);
-
+      await addressRef.doc(widget.addressId).update(addressData);
       newId = widget.addressId;
     }
 
@@ -318,20 +330,36 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
-              Icons.arrow_back_ios_new, color: Colors.black, size: 20),
+            Icons.arrow_back_ios_new_rounded,
+            color: _textPrimary,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           widget.addressId == null ? "Add New Address" : "Update Address",
           style: const TextStyle(
-              color: Colors.black, fontSize: 18, fontWeight: FontWeight.w600),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: _textPrimary,
+            letterSpacing: -0.3,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: Colors.grey.shade300,
+          ),
         ),
       ),
       bottomNavigationBar: _buildBottomButton(),
@@ -339,31 +367,37 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         key: _formKey,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 10),
+              const SizedBox(height: 16),
               _buildLocationPickerSection(),
-              const SizedBox(height: 24),
-              const Text("ADDRESS TYPE",
-                  style: TextStyle(fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                      letterSpacing: 1.2)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 22),
+              Text(
+                "Save address as",
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade700,
+                ),
+              ),
+              const SizedBox(height: 10),
               _labelSelector(),
-              const SizedBox(height: 32),
-              const Text("ADDRESS DETAILS",
-                  style: TextStyle(fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey,
-                      letterSpacing: 1.2)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 22),
+              Text(
+                "Address details",
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade700,
+                ),
+              ),
+              const SizedBox(height: 10),
               _buildFormCard(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               _buildDefaultSwitch(),
-              const SizedBox(height: 40),
+              const SizedBox(height: 28),
             ],
           ),
         ),
@@ -375,35 +409,36 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04),
-              blurRadius: 20,
-              offset: const Offset(0, 4))
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade300, width: 1.2),
       ),
       child: Column(
         children: [
           _locationOptionTile(
             icon: Icons.my_location_rounded,
-            title: "Use Current Location",
-            subtitle: "Auto-detect your location",
+            title: "Use current location",
+            subtitle: "Auto-detect using GPS",
+            isAccentIcon: true,
             onTap: () async {
-              final enabled =
-              await LocationHelper
-                  .checkLocationEnabled(context);
-
+              final enabled = await LocationHelper.checkLocationEnabled(
+                  context);
               if (!enabled) return;
-
               getCurrentLocation();
             },
             isLoading: loadingLocation,
           ),
-          const Divider(height: 1, indent: 60),
+          Divider(
+            height: 1,
+            thickness: 1,
+            indent: 16,
+            endIndent: 16,
+            color: Colors.grey.shade200,
+          ),
           _locationOptionTile(
             icon: Icons.map_outlined,
-            title: "Select on Map",
-            subtitle: "Pinpoint your exact location",
+            title: "Select on map",
+            subtitle: "Pinpoint exact doorstep location",
+            isAccentIcon: false,
             onTap: openMapPicker,
           ),
         ],
@@ -416,42 +451,154 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    bool isLoading = false
+    bool isAccentIcon = false,
+    bool isLoading = false,
   }) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-            color: const Color(0xFFFF8A00).withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12)),
-        child: isLoading
-            ? const SizedBox(width: 20,
-            height: 20,
-            child: CircularProgressIndicator(
-                strokeWidth: 2, color: Color(0xFFFF8A00)))
-            : Icon(icon, color: const Color(0xFFFF8A00), size: 24),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isAccentIcon
+                      ? _accentColor.withOpacity(0.08)
+                      : const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: isAccentIcon
+                        ? _accentColor.withOpacity(0.35)
+                        : Colors.grey.shade300,
+                    width: 1,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: isLoading
+                    ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: _accentColor,
+                  ),
+                )
+                    : Icon(
+                  icon,
+                  color: isAccentIcon ? _accentColor : _textPrimary,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14.5,
+                        color: isAccentIcon ? _accentColor : _textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: isAccentIcon ? _accentColor : Colors.grey.shade500,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
       ),
-      title: Text(title,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-      subtitle: Text(
-          subtitle, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-      trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+    );
+  }
+
+  Widget _labelSelector() {
+    final List labels = [
+      {"name": "Home", "icon": Icons.home_outlined},
+      {"name": "Office", "icon": Icons.business_outlined},
+      {"name": "Other", "icon": Icons.location_on_outlined},
+    ];
+
+    return Row(
+      children: List.generate(labels.length, (index) {
+        final label = labels[index];
+        final bool isSelected = selectedLabel == label['name'];
+
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: index < labels.length - 1 ? 10 : 0),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => setState(() => selectedLabel = label['name']),
+                borderRadius: BorderRadius.circular(12),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? _accentColor.withOpacity(0.07)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected ? _accentColor : Colors.grey.shade300,
+                      width: isSelected ? 1.5 : 1.2,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        label['icon'],
+                        color: isSelected ? _accentColor : Colors.grey.shade700,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        label['name'],
+                        style: TextStyle(
+                          color: isSelected ? _accentColor : _textPrimary,
+                          fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
     );
   }
 
   Widget _buildFormCard() {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04),
-              blurRadius: 20,
-              offset: const Offset(0, 10))
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade300, width: 1.2),
       ),
       child: Column(
         children: [
@@ -480,7 +627,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                   validatorMsg: "Required",
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: _modernField(
                   controller: pincodeController,
@@ -523,170 +670,155 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     bool readOnly = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: TextFormField(
         controller: controller,
         keyboardType: keyboardType,
         readOnly: readOnly,
         style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w400,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w500,
+          color: _textPrimary,
         ),
         validator: required
             ? (value) =>
-        value == null || value.isEmpty ? validatorMsg : null
+        value == null || value
+            .trim()
+            .isEmpty ? validatorMsg : null
             : null,
         decoration: InputDecoration(
           labelText: label,
+          labelStyle: TextStyle(
+            color: Colors.grey.shade600,
+            fontSize: 13.5,
+          ),
+          floatingLabelStyle: const TextStyle(
+            color: _accentColor,
+            fontWeight: FontWeight.w600,
+          ),
           hintText: hint,
+          hintStyle: TextStyle(
+            color: Colors.grey.shade400,
+            fontSize: 13.5,
+          ),
           prefixIcon: Icon(
             icon,
-            color: const Color(0xFFFF8A00),
-            size: 22,
+            color: Colors.grey.shade600,
+            size: 20,
           ),
           filled: true,
-          fillColor:
-          readOnly ? const Color(0xFFFAFAFA) : Colors.white,
-
+          fillColor: readOnly ? const Color(0xFFF9FAFB) : Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 13,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
+            borderSide: BorderSide(color: Colors.grey.shade300, width: 1.2),
           ),
-
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-              color: Colors.grey[100]!,
-              width: 1,
-            ),
+            borderSide: BorderSide(color: Colors.grey.shade300, width: 1.2),
           ),
-
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: Color(0xFFFF8A00),
-              width: 1,
-            ),
+            borderSide: const BorderSide(color: _accentColor, width: 1.5),
           ),
-
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: Colors.redAccent,
-            ),
+            borderSide: const BorderSide(color: Colors.redAccent, width: 1.2),
           ),
-
           focusedErrorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: Colors.redAccent,
-              width: 1,
-            ),
+            borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
           ),
         ),
       ),
     );
   }
 
-  Widget _labelSelector() {
-    final List<Map<String, dynamic>> labels = [
-      {"name": "Home", "icon": Icons.home_rounded},
-      {"name": "Office", "icon": Icons.work_rounded},
-      {"name": "Other", "icon": Icons.location_on_rounded},
-    ];
-
-    return Row(
-      children: labels.map((label) {
-        final bool isSelected = selectedLabel == label['name'];
-        return Expanded(
-          child: GestureDetector(
-            onTap: () => setState(() => selectedLabel = label['name']),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected ? const Color(0xFFFF8A00) : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                    color: isSelected ? const Color(0xFFFF8A00) : Colors
-                        .grey[300]!),
-                boxShadow: isSelected ? [
-                  BoxShadow(color: const Color(0xFFFF8A00).withOpacity(0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4))
-                ] : [],
-              ),
-              child: Column(
-                children: [
-                  Icon(label['icon'],
-                      color: isSelected ? Colors.white : Colors.grey[600],
-                      size: 24),
-                  const SizedBox(height: 4),
-                  Text(label['name'],
-                      style: TextStyle(color: isSelected ? Colors.white : Colors
-                          .grey[700],
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13)),
-                ],
-              ),
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
   Widget _buildDefaultSwitch() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       decoration: BoxDecoration(
-          color: Colors.white, borderRadius: BorderRadius.circular(16)),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade300, width: 1.2),
+      ),
       child: SwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: isDefault,
-        activeColor: const Color(0xFFFF8A00),
+        activeColor: Colors.white,
+        activeTrackColor: _accentColor,
+        inactiveThumbColor: Colors.white,
+        inactiveTrackColor: Colors.grey.shade300,
         onChanged: (val) => setState(() => isDefault = val),
-        title: const Text("Set as Default Address",
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-        subtitle: const Text(
-            "Use this for future orders", style: TextStyle(fontSize: 12)),
+        title: const Text(
+          "Set as default address",
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14.5,
+            color: _textPrimary,
+          ),
+        ),
+        subtitle: Text(
+          "Use this address automatically for future bookings",
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+        ),
       ),
     );
   }
 
   Widget _buildBottomButton() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 10, 24, 30),
-      color: Colors.white,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : saveAddress,
-        style: ElevatedButton.styleFrom(
-          padding: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16)),
-          elevation: 5,
-          shadowColor: const Color(0xFFFF8A00).withOpacity(0.4),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(color: Colors.grey.shade300, width: 1.2),
         ),
-        child: Ink(
+      ),
+      child: SizedBox(
+        height: 52,
+        child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-                colors: [Color(0xFFFF8A00), Color(0xFFFF5E00)]),
-            borderRadius: BorderRadius.circular(16),
+            gradient: isLoading
+                ? null
+                : const LinearGradient(
+              colors: [_accentLightColor, _accentColor],
+            ),
+            color: isLoading ? Colors.grey.shade300 : null,
+            borderRadius: BorderRadius.circular(30),
           ),
-          child: Container(
-            height: 56,
-            alignment: Alignment.center,
+          child: ElevatedButton(
+            onPressed: isLoading ? null : saveAddress,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              disabledBackgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+            ),
             child: isLoading
-                ? const SizedBox(height: 24,
-                width: 24,
-                child: CircularProgressIndicator(
-                    color: Colors.white, strokeWidth: 2))
+                ? const SizedBox(
+              height: 22,
+              width: 22,
+              child: CircularProgressIndicator(
+                color: Colors.white,
+                strokeWidth: 2,
+              ),
+            )
                 : Text(
-              widget.addressId == null ? "SAVE ADDRESS" : "UPDATE ADDRESS",
-              style: const TextStyle(fontSize: 16,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold),
+              widget.addressId == null
+                  ? "Save Address"
+                  : "Update Address",
+              style: const TextStyle(
+                fontSize: 15.5,
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
         ),

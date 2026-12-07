@@ -1,0 +1,20 @@
+{
+  "@@locale": "pa",
+  "appName": "ਦ ਵਾਸ਼",
+  "settings": "ਸੈਟਿੰਗਾਂ",
+  "language": "ਭਾਸ਼ਾ",
+  "changeLanguage": "ਭਾਸ਼ਾ ਬਦਲੋ",
+  "selectLanguage": "ਆਪਣੀ ਪਸੰਦੀਦੀ ਭਾਸ਼ਾ ਚੁਣੋ",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "ਸੇਵ ਕਰੋ",
+  "cancel": "ਰੱਦ ਕਰੋ",
+  "home": "ਹੋਮ",
+  "bookings": "ਮੇਰੀਆਂ ਬੁਕਿੰਗਾਂ",
+  "profile": "ਪ੍ਰੋਫਾਈਲ",
+  "bookNow": "ਹੁਣੇ ਬੁੱਕ ਕਰੋ",
+  "services": "ਸੇਵਾਵਾਂ",
+  "notifications": "ਸੂਚਨਾਵਾਂ",
+  "helpSupport": "ਮਦਦ ਅਤੇ ਸਹਾਇਤਾ",
+  "logout": "ਲੌਗ ਆਊਟ"
+}

@@ -1,0 +1,20 @@
+{
+  "@@locale": "kn",
+  "appName": "ದಿ ವಾಶ್",
+  "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+  "language": "ಭಾಷೆ",
+  "changeLanguage": "ಭಾಷೆ ಬದಲಾಯಿಸಿ",
+  "selectLanguage": "ನಿಮ್ಮ ಆದ್ಯತೆಯ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+  "english": "English",
+  "hindi": "हिन्दी",
+  "save": "ಉಳಿಸಿ",
+  "cancel": "ರದ್ದುಮಾಡಿ",
+  "home": "ಹೋಮ್",
+  "bookings": "ನನ್ನ ಬುಕಿಂಗ್‌ಗಳು",
+  "profile": "ಪ್ರೊಫೈಲ್",
+  "bookNow": "ಈಗಲೇ ಬುಕ್ ಮಾಡಿ",
+  "services": "ಸೇವೆಗಳು",
+  "notifications": "ಸೂಚನೆಗಳು",
+  "helpSupport": "ಸಹಾಯ ಮತ್ತು ಬೆಂಬಲ",
+  "logout": "ಲಾಗ್ ಔಟ್"
+}
