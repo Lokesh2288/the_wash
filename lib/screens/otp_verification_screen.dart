@@ -174,63 +174,54 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
 
   Future<void> _verifyOtp() async {
     if (_isLoading) return;
-    if (_getOtp().length != otpLength) return;
+
+    final otp = _getOtp().trim();
+
+    if (otp.length != otpLength) return;
 
     setState(() => _isLoading = true);
 
+    String stage = 'OTP verification';
+
     try {
-      PhoneAuthCredential credential =
-      PhoneAuthProvider.credential(
+      final credential = PhoneAuthProvider.credential(
         verificationId: widget.verificationId,
-        smsCode: _getOtp().trim(),
+        smsCode: otp,
       );
 
-      UserCredential userCredential;
-
-      try {
-        userCredential =
-        await _auth.signInWithCredential(credential);
-      } on FirebaseAuthException catch (e) {
-        print("AUTH ERROR: ${e.code}");
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                e.code == "invalid-verification-code"
-                    ? "Invalid OTP"
-                    : e.code == "session-expired"
-                    ? "OTP expired. Please resend."
-                    : e.message ?? "Verification failed",
-              ),
-            ),
-          );
-        }
-
-        setState(() => _isLoading = false);
-        return;
-      }
-
-      await _successController.forward();
+      // STEP 1: Firebase Authentication
+      final userCredential = await _auth.signInWithCredential(credential);
 
       final user = userCredential.user;
 
       if (user == null) {
-        throw Exception("User not found");
+        throw Exception('Firebase authentication returned no user.');
       }
 
-      /// CREATE DEFAULT NOTIFICATION SETTINGS
-      await SettingsService.createDefaultSettings(
-        user.uid,
-      );
+      debugPrint('AUTHENTICATION SUCCESS');
+      debugPrint('USER UID: ${user.uid}');
+      debugPrint('PHONE: ${user.phoneNumber}');
 
+      stage = 'Notification settings';
+
+      // STEP 2: Create default notification settings
+      await SettingsService.createDefaultSettings(user.uid);
+
+      stage = 'Loading user profile';
+
+      // STEP 3: Fetch user profile
       final doc = await FirebaseFirestore.instance
-          .collection("users")
+          .collection('users')
           .doc(user.uid)
           .get();
 
       if (!mounted) return;
 
+      await _successController.forward();
+
+      if (!mounted) return;
+
+      // STEP 4: Navigation
       if (!doc.exists || doc.data()?['name'] == null) {
         Navigator.pushAndRemoveUntil(
           context,
@@ -248,21 +239,60 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
               (route) => false,
         );
       }
-    } catch (e) {
-      print("OTP ERROR: $e");
-      _shakeController.forward(from: 0);
+    } on FirebaseAuthException catch (e) {
+      debugPrint('FIREBASE AUTH ERROR: ${e.code}');
+      debugPrint('FIREBASE AUTH MESSAGE: ${e.message}');
+
+      if (!mounted) return;
+
+      String message;
+
+      switch (e.code) {
+        case 'invalid-verification-code':
+          message = 'Invalid OTP. Please check the verification code.';
+          break;
+
+        case 'session-expired':
+          message = 'OTP expired. Please request a new code.';
+          break;
+
+        case 'invalid-verification-id':
+          message = 'Verification session invalid. Please try again.';
+          break;
+
+        case 'credential-already-in-use':
+          message =
+          'This phone number is already associated with another account.';
+          break;
+
+        default:
+          message = e.message ?? 'Authentication failed.';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('ERROR STAGE: $stage');
+      debugPrint('ERROR DETAILS: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            e.toString().contains("session-expired")
-                ? "OTP expired. Please resend."
-                : "Invalid OTP",
+            stage == 'OTP verification'
+                ? 'Unable to verify OTP. Please try again.'
+                : 'Login successful, but $stage failed. Please try again.',
           ),
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
-
-    if (mounted) setState(() => _isLoading = false);
   }
 
   Widget _otpBox(int index) {

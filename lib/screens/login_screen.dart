@@ -32,7 +32,8 @@ class _LoginScreenState extends State<LoginScreen> {
     await _auth.verifyPhoneNumber(
       phoneNumber: "+91$phone",
       verificationCompleted: (PhoneAuthCredential credential) async {
-        await _auth.signInWithCredential(credential);
+        debugPrint('AUTO VERIFICATION COMPLETED');
+        debugPrint('CREDENTIAL RECEIVED');
       },
       verificationFailed: (FirebaseAuthException e) {
         setState(() => _isLoading = false);
