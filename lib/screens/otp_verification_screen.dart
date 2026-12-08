@@ -107,7 +107,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   // Android SMS Retriever autofill.
   @override
   void codeUpdated() {
-    final receivedCode = (code ?? '').replaceAll(RegExp(r'\\D'), '');
+    final receivedCode = (code ?? '').replaceAll(RegExp(r'\D'), '');
 
     if (receivedCode.length != otpLength || _isLoading) return;
 
