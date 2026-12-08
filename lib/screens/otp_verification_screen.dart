@@ -14,11 +14,13 @@ import '../services/settings_service.dart';
 class OtpVerificationScreen extends StatefulWidget {
   String verificationId;
   final String phoneNumber;
+  final int? resendToken;
 
   OtpVerificationScreen({
     super.key,
     required this.verificationId,
     required this.phoneNumber,
+    this.resendToken,
   });
 
   @override
@@ -43,6 +45,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   bool _canResend = false;
   int? _resendToken;
   Timer? _timer;
+  Timer? _autoVerifyTimer;
+  bool _autoVerifyScheduled = false;
   int _resendAttempts = 0;
   static const int _maxResendAttempts = 3;
 
@@ -60,8 +64,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     _focusNodes =
         List.generate(otpLength, (_) => FocusNode());
 
+    _resendToken = widget.resendToken;
     _startTimer();
-    listenForCode(); // Android auto detect
+    listenForCode(); // Android SMS Retriever autofill
     _initAnimations();
   }
 
@@ -87,6 +92,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
   void dispose() {
     cancel();
     _timer?.cancel();
+    _autoVerifyTimer?.cancel();
     _shakeController.dispose();
     _successController.dispose();
     for (var c in _controllers) {
@@ -98,22 +104,37 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     super.dispose();
   }
 
-  // Android SMS autofill
+  // Android SMS Retriever autofill.
   @override
   void codeUpdated() {
-    if (code != null && code!.length == otpLength) {
+    final receivedCode = (code ?? '').replaceAll(RegExp(r'\\D'), '');
+
+    if (receivedCode.length != otpLength || _isLoading) return;
+
+    _autoVerifyTimer?.cancel();
+
+    setState(() {
       for (int i = 0; i < otpLength; i++) {
-        _controllers[i].text = code![i];
+        _controllers[i].text = receivedCode[i];
       }
-      Future.delayed(
-        const Duration(milliseconds: 500),
-            () {
-          if (mounted && !_isLoading) {
-            _verifyOtp();
-          }
-        },
-      );
-    }
+    });
+
+    _scheduleAutoVerification();
+  }
+
+  void _scheduleAutoVerification() {
+    if (_isLoading || _getOtp().length != otpLength) return;
+
+    _autoVerifyTimer?.cancel();
+    _autoVerifyScheduled = true;
+
+    // A short delay allows all six fields to finish updating before Firebase
+    // receives the credential. The Verify button remains available as fallback.
+    _autoVerifyTimer = Timer(const Duration(milliseconds: 400), () {
+      if (mounted && !_isLoading && _autoVerifyScheduled) {
+        _verifyOtp();
+      }
+    });
   }
 
   void _startTimer() {
@@ -144,19 +165,28 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     }
 
     _resendAttempts++;
+    _autoVerifyTimer?.cancel();
+    _autoVerifyScheduled = false;
+    cancel();
+    listenForCode();
 
     await _auth.verifyPhoneNumber(
       phoneNumber: "+91${widget.phoneNumber}",
       forceResendingToken: _resendToken,
       verificationCompleted: (_) {},
       verificationFailed: (e) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.message ?? "Resend Failed")),
         );
       },
       codeSent: (verificationId, resendToken) {
+        if (!mounted) return;
         widget.verificationId = verificationId;
         _resendToken = resendToken;
+        for (final controller in _controllers) {
+          controller.clear();
+        }
         _startTimer();
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -176,6 +206,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
     if (_isLoading) return;
     if (_getOtp().length != otpLength) return;
 
+    _autoVerifyTimer?.cancel();
+    _autoVerifyScheduled = false;
     setState(() => _isLoading = true);
 
     try {
@@ -207,7 +239,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
           );
         }
 
-        setState(() => _isLoading = false);
+        if (mounted) setState(() => _isLoading = false);
         return;
       }
 
@@ -249,6 +281,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
         );
       }
     } catch (e) {
+      _autoVerifyScheduled = false;
       print("OTP ERROR: $e");
       _shakeController.forward(from: 0);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -304,6 +337,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
             controller: _controllers[index],
             focusNode: _focusNodes[index],
             keyboardType: TextInputType.number,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             textInputAction: TextInputAction.next,
             textAlign: TextAlign.center,
             maxLength: 1,
@@ -329,17 +364,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                 }
               }
 
-              /// AUTO VERIFY
-              if (_getOtp().length == otpLength &&
-                  !_isLoading) {
-                Future.delayed(
-                  const Duration(milliseconds: 300),
-                      () {
-                    if (mounted && !_isLoading) {
-                      _verifyOtp();
-                    }
-                  },
-                );
+              /// AUTO VERIFY WHEN ALL SIX DIGITS ARE ENTERED.
+              if (_getOtp().length == otpLength && !_isLoading) {
+                _scheduleAutoVerification();
+              } else {
+                _autoVerifyTimer?.cancel();
+                _autoVerifyScheduled = false;
               }
             },
 
