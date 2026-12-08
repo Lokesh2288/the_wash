@@ -304,37 +304,30 @@ class _MyAppState extends ConsumerState<MyApp> {
         );
       },
 
-      home: !_locationSupported
-          ? UnsupportedLocationScreen(
-        onRetry: _checkLocation,
-      )
-          : StreamBuilder<User?>(
-
-        stream:
-        FirebaseAuth.instance
-            .authStateChanges(),
-
-        builder:
-            (context, snapshot) {
-
-          /// LOADING
-          if (
-          snapshot.connectionState ==
-              ConnectionState
-                  .waiting
-          ) {
+      // Authentication must remain accessible even when location is
+      // disabled, permission is denied, or the current area is unsupported.
+      // Service-area restrictions should apply to service/booking flows,
+      // not prevent customers from signing in.
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const AppLoadingScreen();
           }
 
-          /// LOGGED IN
-          if (
-          snapshot.hasData
-          ) {
-            return const HomeScreen();
+          // Always allow unauthenticated users to reach the login screen.
+          if (!snapshot.hasData) {
+            return const LoginScreen();
           }
 
-          /// NOT LOGGED IN
-          return const LoginScreen();
+          // Keep the existing service-area restriction for signed-in users.
+          if (!_locationSupported) {
+            return UnsupportedLocationScreen(
+              onRetry: _checkLocation,
+            );
+          }
+
+          return const HomeScreen();
         },
       ),
     );
