@@ -17,6 +17,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _isLoading = false;
 
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    super.dispose();
+  }
+
   Future<void> _sendOtp() async {
     String phone = _phoneController.text.trim();
 
@@ -35,12 +41,14 @@ class _LoginScreenState extends State<LoginScreen> {
         await _auth.signInWithCredential(credential);
       },
       verificationFailed: (FirebaseAuthException e) {
+        if (!mounted) return;
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.message ?? "Verification Failed")),
         );
       },
       codeSent: (String verificationId, int? resendToken) {
+        if (!mounted) return;
         setState(() => _isLoading = false);
 
         Navigator.push(
@@ -50,6 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 OtpVerificationScreen(
                   verificationId: verificationId,
                   phoneNumber: phone,
+                  resendToken: resendToken,
                 ),
           ),
         );
