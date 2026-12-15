@@ -9,11 +9,12 @@ import 'service_detail_page.dart';
 class ServiceRemindersScreen extends StatelessWidget {
   const ServiceRemindersScreen({super.key});
 
-  static const Color _primaryOrange = Color(0xFFFF5500);
-  static const Color _bgCanvas = Color(0xFFF4F5F7);
+  static const Color _darkOrange = Color(0xFFFF5E00);
+  static const Color _charcoalGrey = Color(0xFF424242);
+  static const Color _bgCanvas = Color(0xFFF6F7F9);
   static const Color _inkPrimary = Color(0xFF111827);
   static const Color _inkSecondary = Color(0xFF6B7280);
-  static const Color _hairline = Color(0xFFE5E7EB);
+  static const Color _hairline = Color(0xFFECEEF2);
 
   /// Dynamic Asset Icon and Title Resolver
   Map<String, String> _getServiceIconAndTitle(String? serviceId,
@@ -61,12 +62,10 @@ class ServiceRemindersScreen extends StatelessWidget {
     final bool enabledA = dataA["isEnabled"] == true;
     final bool enabledB = dataB["isEnabled"] == true;
 
-    // 1. Enabled reminders first; disabled/paused reminders always at the end
     if (enabledA != enabledB) {
       return enabledA ? -1 : 1;
     }
 
-    // 2. For enabled reminders, sort ascending by nextReminderDate
     if (enabledA && enabledB) {
       final int? dateA =
           (dataA["nextReminderDate"] as Timestamp?)?.millisecondsSinceEpoch;
@@ -83,7 +82,6 @@ class ServiceRemindersScreen extends StatelessWidget {
       }
     }
 
-    // 3. Tie-breaker: ascending by service title, then createdAt ascending
     final titleA = _getServiceIconAndTitle(
       dataA["serviceId"] as String?,
       dataA["serviceName"] as String?,
@@ -110,6 +108,11 @@ class ServiceRemindersScreen extends StatelessWidget {
       final value = data[key];
       if (value is Timestamp) return value.toDate();
       if (value is DateTime) return value;
+      if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+      if (value is String) {
+        final parsed = DateTime.tryParse(value);
+        if (parsed != null) return parsed;
+      }
     }
     return null;
   }
@@ -124,7 +127,7 @@ class ServiceRemindersScreen extends StatelessWidget {
         return Container(
           padding: EdgeInsets.fromLTRB(
             20,
-            20,
+            14,
             20,
             MediaQuery
                 .of(optionsContext)
@@ -134,36 +137,55 @@ class ServiceRemindersScreen extends StatelessWidget {
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 20,
+                offset: Offset(0, -4),
+              ),
+            ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD1D5DB),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
               const Text(
                 "Reminder Actions",
                 style: TextStyle(
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: _inkPrimary,
+                  letterSpacing: -0.2,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: _hairline),
-                  borderRadius: BorderRadius.circular(14),
+                  color: _bgCanvas,
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   children: [
                     ListTile(
                       leading: const Icon(
                         Icons.tune_rounded,
-                        color: _inkPrimary,
+                        color: _charcoalGrey,
                       ),
                       title: const Text(
                         "Re-schedule",
                         style: TextStyle(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: _inkPrimary,
                         ),
                       ),
@@ -176,22 +198,22 @@ class ServiceRemindersScreen extends StatelessWidget {
                         _showManageSheet(context, data, doc);
                       },
                     ),
-                    const Divider(height: 1, color: _hairline),
+                    const Divider(height: 1, indent: 52, color: _hairline),
                     ListTile(
                       leading: const Icon(
                         Icons.arrow_forward_rounded,
-                        color: _primaryOrange,
+                        color: _darkOrange,
                       ),
                       title: const Text(
                         "Book Now",
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: _primaryOrange,
+                          color: _darkOrange,
                         ),
                       ),
                       trailing: const Icon(
                         Icons.chevron_right_rounded,
-                        color: _primaryOrange,
+                        color: _darkOrange,
                       ),
                       onTap: () {
                         Navigator.pop(optionsContext);
@@ -226,12 +248,13 @@ class ServiceRemindersScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 2,
+        shadowColor: const Color(0x0F000000),
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: _inkPrimary,
+            color: _charcoalGrey,
             size: 20,
           ),
           onPressed: () => Navigator.pop(context),
@@ -240,24 +263,16 @@ class ServiceRemindersScreen extends StatelessWidget {
           "Service Reminders",
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: _inkPrimary,
-            letterSpacing: -0.2,
-          ),
-        ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: _hairline,
+            letterSpacing: -0.3,
           ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: _primaryOrange,
+        backgroundColor: _darkOrange,
         foregroundColor: Colors.white,
-        elevation: 2,
+        elevation: 4,
         shape: const CircleBorder(),
         onPressed: () => _showServiceSelection(context),
         child: const Icon(Icons.add_rounded, size: 28),
@@ -272,7 +287,7 @@ class ServiceRemindersScreen extends StatelessWidget {
             return const Center(
               child: CircularProgressIndicator(
                 strokeWidth: 2.5,
-                color: _primaryOrange,
+                color: _charcoalGrey,
               ),
             );
           }
@@ -282,13 +297,14 @@ class ServiceRemindersScreen extends StatelessWidget {
           }
 
           final reminders = List<QueryDocumentSnapshot>.from(
-              snapshot.data!.docs)
+            snapshot.data!.docs,
+          )
             ..sort(_compareRemindersAscending);
 
           return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 92),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
             itemCount: reminders.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final doc = reminders[index];
               final data = doc.data() as Map<String, dynamic>;
@@ -299,7 +315,13 @@ class ServiceRemindersScreen extends StatelessWidget {
               (data["nextReminderDate"] as Timestamp?)?.toDate();
               final lastDate = _extractOptionalDate(
                 data,
-                ["lastServiceDate", "lastCompletedDate", "previousDate"],
+                [
+                  "lastServiceDate",
+                  "lastCompletedDate",
+                  "previousDate",
+                  "lastReminderDate",
+                  "completedAt",
+                ],
               );
 
               final resolvedData = _getServiceIconAndTitle(
@@ -307,7 +329,7 @@ class ServiceRemindersScreen extends StatelessWidget {
                 data["serviceName"] as String?,
               );
 
-              return _CompactScheduleTile(
+              return _ModernServiceReminderCard(
                 serviceTitle: resolvedData["title"]!,
                 iconPath: resolvedData["iconPath"]!,
                 price: data["price"],
@@ -356,7 +378,7 @@ class ServiceRemindersScreen extends StatelessWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     behavior: SnackBarBehavior.floating,
-                    backgroundColor: _inkPrimary,
+                    backgroundColor: _charcoalGrey,
                     margin: const EdgeInsets.all(16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -391,29 +413,42 @@ class ServiceRemindersScreen extends StatelessWidget {
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _hairline),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0D000000),
+                blurRadius: 16,
+                offset: Offset(0, 6),
+              ),
+            ],
           ),
-          child: const Column(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.event_available_outlined,
-                size: 36,
-                color: _inkSecondary,
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _bgCanvas,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.event_available_rounded,
+                  size: 30,
+                  color: _charcoalGrey,
+                ),
               ),
-              SizedBox(height: 12),
-              Text(
+              const SizedBox(height: 14),
+              const Text(
                 "No Active Reminders",
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                   color: _inkPrimary,
                 ),
               ),
-              SizedBox(height: 6),
-              Text(
-                "Keep your home clean by scheduling your routine updates here.",
+              const SizedBox(height: 6),
+              const Text(
+                "Keep your home and appliances on schedule by adding routine service reminders.",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: _inkSecondary,
@@ -460,8 +495,8 @@ class ServiceRemindersScreen extends StatelessWidget {
   }
 }
 
-class _CompactScheduleTile extends StatelessWidget {
-  const _CompactScheduleTile({
+class _ModernServiceReminderCard extends StatelessWidget {
+  const _ModernServiceReminderCard({
     required this.serviceTitle,
     required this.iconPath,
     required this.price,
@@ -483,11 +518,12 @@ class _CompactScheduleTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onOptionsTap;
 
-  static const Color _primaryOrange = Color(0xFFFF5500);
+  static const Color _charcoalGrey = Color(0xFF424242);
   static const Color _inkPrimary = Color(0xFF111827);
   static const Color _inkSecondary = Color(0xFF6B7280);
-  static const Color _hairline = Color(0xFFE5E7EB);
-  static const Color _disabledBg = Color(0xFFF9FAFB);
+  static const Color _dividerColor = Color(0xFFF1F3F6);
+  static const Color _overdueRed = Color(0xFFDC2626);
+  static const Color _overdueBg = Color(0xFFFEF2F2);
 
   int? _daysFromToday(DateTime? date) {
     if (date == null) return null;
@@ -500,7 +536,7 @@ class _CompactScheduleTile extends StatelessWidget {
   }
 
   String _statusBadgeText(int? diffDays) {
-    if (!isEnabled) return "DISABLED";
+    if (!isEnabled) return "PAUSED";
     if (diffDays == null) return "UNSCHEDULED";
     if (diffDays < 0) return "${diffDays.abs()}D OVERDUE";
     if (diffDays == 0) return "DUE TODAY";
@@ -515,157 +551,180 @@ class _CompactScheduleTile extends StatelessWidget {
     final diffDays = isEnabled ? _daysFromToday(nextDate) : null;
     final isOverdue = diffDays != null && diffDays < 0;
 
-    final statusColor = !isEnabled
+    final Color badgeBgColor = !isEnabled
+        ? const Color(0xFFF3F4F6)
+        : isOverdue
+        ? _overdueBg
+        : const Color(0xFFF1F3F5);
+
+    final Color badgeTextColor = !isEnabled
         ? _inkSecondary
         : isOverdue
-        ? const Color(0xFFDC2626)
-        : _primaryOrange;
+        ? _overdueRed
+        : _charcoalGrey;
 
-    return Opacity(
-      opacity: isEnabled ? 1.0 : 0.68,
-      child: Material(
-        color: isEnabled ? Colors.white : _disabledBg,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _hairline),
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 180),
+      opacity: isEnabled ? 1.0 : 0.72,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isEnabled ? 0.055 : 0.03),
+              blurRadius: 16,
+              spreadRadius: 0,
+              offset: const Offset(0, 5),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 8, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
 
-                /// TOP ROW: ICON, TITLE + STATUS BELOW TITLE, PRICE, OPTIONS
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      height: 45,
-                      width: 45,
-                      child: Image.asset(
-                        iconPath,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) =>
-                        const Icon(
-                          Icons.build_circle_outlined,
-                          size: 19,
-                          color: _inkSecondary,
+                  /// TOP ROW: ICON CONTAINER, TITLE + STATUS PILL, PRICE, OPTIONS
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        height: 48,
+                        width: 48,
+                        child: Image.asset(
+                          iconPath,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) =>
+                          const Icon(
+                            Icons.home_repair_service_outlined,
+                            size: 22,
+                            color: _charcoalGrey,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            serviceTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: _inkPrimary,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1.5,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
-                                color: statusColor.withValues(alpha: 0.4),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              serviceTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w600,
+                                color: _inkPrimary,
+                                letterSpacing: -0.25,
                               ),
                             ),
-                            child: Text(
-                              _statusBadgeText(diffDays),
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.4,
-                                color: statusColor,
+                            const SizedBox(height: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: badgeBgColor,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                _statusBadgeText(diffDays),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.35,
+                                  color: badgeTextColor,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (price != null) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        "$price",
-                        key: const ValueKey('price_tag'),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: _inkPrimary,
+                          ],
                         ),
+                      ),
+                      if (price != null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          "$price",
+                          key: const ValueKey('price_tag'),
+                          style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: _inkPrimary,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ],
+                      IconButton(
+                        onPressed: onOptionsTap,
+                        icon: const Icon(
+                          Icons.more_horiz_rounded,
+                          size: 20,
+                          color: _charcoalGrey,
+                        ),
+                        splashRadius: 20,
+                        visualDensity: VisualDensity.compact,
                       ),
                     ],
-                    IconButton(
-                      onPressed: onOptionsTap,
-                      icon: const Icon(
-                        Icons.more_vert_rounded,
-                        size: 19,
-                        color: _inkSecondary,
-                      ),
-                      splashRadius: 18,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ],
-                ),
+                  ),
 
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: Divider(height: 1, color: _hairline),
-                ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(0, 11, 6, 10),
+                    child: Divider(
+                        height: 1, thickness: 1, color: _dividerColor),
+                  ),
 
-                /// COMPACT SCHEDULE & DATE ROW
-                Row(
-                  children: [
-                    Expanded(
-                      child: _CompactDateField(
-                        label: "SCHEDULED FOR",
-                        value: !isEnabled
-                            ? "Disabled"
-                            : nextDate != null
-                            ? DateFormat("dd MMM yyyy").format(nextDate!)
-                            : "—",
-                        valueColor: isEnabled && isOverdue
-                            ? const Color(0xFFDC2626)
-                            : _inkPrimary,
-                      ),
-                    ),
-                    Expanded(
-                      child: _CompactDateField(
-                        label: "REPEAT CYCLE",
-                        value: !isEnabled
-                            ? "Paused"
-                            : months == 1
-                            ? "Every 1 Month"
-                            : "Every $months Months",
-                        valueColor: _inkPrimary,
-                      ),
-                    ),
-                    if (lastDate != null)
-                      Expanded(
-                        child: _CompactDateField(
-                          label: "LAST DONE",
-                          value: DateFormat("dd MMM yy").format(lastDate!),
-                          valueColor: _inkSecondary,
+                  /// SCHEDULE METADATA ROW (ALWAYS 3 COLUMNS)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _ScheduleMetaColumn(
+                            label: "NEXT SERVICE",
+                            value: !isEnabled
+                                ? "Paused"
+                                : nextDate != null
+                                ? DateFormat("dd MMM yyyy").format(nextDate!)
+                                : "—",
+                            valueColor: isEnabled && isOverdue
+                                ? _overdueRed
+                                : _inkPrimary,
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              ],
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ScheduleMetaColumn(
+                            label: "REPEAT EVERY",
+                            value: !isEnabled
+                                ? "Inactive"
+                                : months == 1
+                                ? "1 Month"
+                                : "$months Months",
+                            valueColor: _charcoalGrey,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ScheduleMetaColumn(
+                            label: "LAST DONE",
+                            value: lastDate != null
+                                ? DateFormat("dd MMM yy").format(lastDate!)
+                                : "—",
+                            valueColor: _inkSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -674,8 +733,8 @@ class _CompactScheduleTile extends StatelessWidget {
   }
 }
 
-class _CompactDateField extends StatelessWidget {
-  const _CompactDateField({
+class _ScheduleMetaColumn extends StatelessWidget {
+  const _ScheduleMetaColumn({
     required this.label,
     required this.value,
     required this.valueColor,
@@ -693,20 +752,20 @@ class _CompactDateField extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 9,
+            fontSize: 9.5,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.35,
+            letterSpacing: 0.4,
             color: Color(0xFF9CA3AF),
           ),
         ),
-        const SizedBox(height: 1),
+        const SizedBox(height: 2),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w500,
             color: valueColor,
           ),
         ),

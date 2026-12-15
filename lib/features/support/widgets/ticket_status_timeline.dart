@@ -9,7 +9,7 @@ class TicketStatusTimeline extends StatelessWidget {
     required this.currentStatus,
   });
 
-  static const Color _primary = Color(0xFFFF8A00);
+  static const Color _primary = Color(0xFFFF5E00);
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +98,7 @@ class _TimelineTile extends StatelessWidget {
     required this.isLast,
   });
 
-  static const Color _primary = Color(0xFFFF8A00);
+  static const Color _primary = Color(0xFFFF5E00);
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +164,7 @@ class _TimelineTile extends StatelessWidget {
                   Text(
                     step.title,
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w500,
                       color: active
                           ? Colors.black87
                           : Colors.grey,

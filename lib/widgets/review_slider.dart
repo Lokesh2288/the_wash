@@ -69,7 +69,7 @@ class _ReviewSliderState extends State<ReviewSlider> {
                 dotHeight: 6,
                 dotWidth: 6,
                 expansionFactor: 4,
-                activeDotColor: Color(0xFFFF8A00),
+                activeDotColor: Color(0xFFFF5E00),
                 dotColor: Color(0xE0E0E0FF),
               ),
             ),
@@ -148,7 +148,7 @@ class _ReviewSliderState extends State<ReviewSlider> {
                         Text(
                           review["userName"] ?? "Great platform",
                           style: const TextStyle(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             fontSize: 16,
                             color: Colors.black,
                           ),
@@ -201,7 +201,7 @@ class _ReviewSliderState extends State<ReviewSlider> {
             reviewTitle,
             style: const TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: Colors.black,
             ),
           ),
@@ -232,8 +232,8 @@ class _ReviewSliderState extends State<ReviewSlider> {
             child: const Text(
               "Read more",
               style: TextStyle(
-                color: Color(0xFFFF8A00),
-                fontWeight: FontWeight.w600,
+                color: Color(0xFFFF5E00),
+                fontWeight: FontWeight.w500,
                 fontSize: 13,
               ),
             ),

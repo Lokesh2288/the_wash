@@ -184,7 +184,7 @@ class _PromoDetailsSheetState extends State<_PromoDetailsSheet> {
                     'Offer Details',
                     style: TextStyle(
                       fontSize: 15.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: -0.2,
                       color: _ink,
                     ),
@@ -197,7 +197,7 @@ class _PromoDetailsSheetState extends State<_PromoDetailsSheet> {
                       'Terms & Conditions',
                       style: TextStyle(
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: -0.2,
                         color: _ink,
                       ),
@@ -307,7 +307,7 @@ class _PromoDetailsSheetState extends State<_PromoDetailsSheet> {
                             discountText,
                             style: const TextStyle(
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: _orange,
                             ),
                           ),
@@ -339,7 +339,7 @@ class _PromoDetailsSheetState extends State<_PromoDetailsSheet> {
                       title,
                       style: const TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: -0.25,
                         color: _ink,
                       ),
@@ -401,7 +401,7 @@ class _PromoDetailsSheetState extends State<_PromoDetailsSheet> {
                       style: const TextStyle(
                         color: Color(0xFF15803D),
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -426,7 +426,7 @@ class _PromoDetailsSheetState extends State<_PromoDetailsSheet> {
                       style: const TextStyle(
                         color: _ink,
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 0.4,
                       ),
                     ),
@@ -442,7 +442,7 @@ class _PromoDetailsSheetState extends State<_PromoDetailsSheet> {
                         _copied ? 'Copied' : 'Copy',
                         style: const TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       style: TextButton.styleFrom(
@@ -561,7 +561,7 @@ class _PromoDetailsSheetState extends State<_PromoDetailsSheet> {
       )
           : Text(
         label,
-        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
       ),
     );
   }

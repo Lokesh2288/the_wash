@@ -7,41 +7,31 @@ class CancelBookingBottomSheet {
   static const Color _border = Color(0xFFE9EDF2);
   static const Color _surface = Colors.white;
   static const Color _cancelButton = Color(0xFFE53935);
-  static const Color _keepButton = Color(0xFFFF8A00);
+  static const Color _keepButton = Color(0xFFFF5E00);
 
   static const List<Map<String, dynamic>> _reasons = [
-    {
-      'label': 'I booked by accident',
-      'icon': Icons.error_outline_rounded,
-    },
-    {
-      'label': 'Changed my plans',
-      'icon': Icons.event_busy_rounded,
-    },
+    {'label': 'I booked by accident', 'icon': Icons.error_outline_rounded},
+    {'label': 'Changed my plans', 'icon': Icons.event_busy_rounded},
     {
       'label': 'Booked wrong service',
-      'icon': Icons.miscellaneous_services_rounded,
+      'icon': Icons.miscellaneous_services_rounded
     },
-    {
-      'label': 'Not available at home',
-      'icon': Icons.home_outlined,
-    },
-    {
-      'label': 'Agent delay',
-      'icon': Icons.access_time_rounded,
-    },
+    {'label': 'Not available at home', 'icon': Icons.home_outlined},
+    {'label': 'Agent delay', 'icon': Icons.access_time_rounded},
   ];
 
   static Future<void> show({
     required BuildContext context,
     required String bookingId,
     required DateTime serviceDate,
+    required String timeSlot,
     required Timestamp? bookingDate,
     required String status,
     required Future<void> Function(
         BuildContext context,
         String bookingId,
         DateTime serviceDate,
+        String timeSlot,
         Timestamp? bookingDate,
         String status,
         String reason,
@@ -63,6 +53,7 @@ class CancelBookingBottomSheet {
                 .of(context)
                 .viewInsets
                 .bottom;
+
             return Padding(
               padding: EdgeInsets.only(bottom: bottomInset),
               child: Container(
@@ -106,7 +97,7 @@ class CancelBookingBottomSheet {
                                   'Cancel Booking',
                                   style: TextStyle(
                                     fontSize: 20,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w500,
                                     letterSpacing: -0.5,
                                     color: _ink,
                                   ),
@@ -156,7 +147,7 @@ class CancelBookingBottomSheet {
                               'Why are you cancelling?',
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: _ink,
                               ),
                             ),
@@ -181,13 +172,12 @@ class CancelBookingBottomSheet {
                                   onTap: isSubmitting
                                       ? null
                                       : () =>
-                                      setState(() {
-                                        selectedReason = label;
-                                      }),
+                                      setState(
+                                            () => selectedReason = label,
+                                      ),
                                   borderRadius: BorderRadius.circular(14),
                                   child: AnimatedContainer(
-                                    duration:
-                                    const Duration(milliseconds: 160),
+                                    duration: const Duration(milliseconds: 160),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 13,
                                       vertical: 13,
@@ -199,7 +189,7 @@ class CancelBookingBottomSheet {
                                       borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
                                         color: isSelected
-                                            ? const Color(0xFFFF8A00)
+                                            ? const Color(0xFFFF5E00)
                                             : _border,
                                         width: isSelected ? 1.4 : 1,
                                       ),
@@ -220,7 +210,7 @@ class CancelBookingBottomSheet {
                                             style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: isSelected
-                                                  ? FontWeight.w700
+                                                  ? FontWeight.w500
                                                   : FontWeight.w500,
                                               color: _ink,
                                             ),
@@ -232,7 +222,7 @@ class CancelBookingBottomSheet {
                                               : Icons.radio_button_off,
                                           size: 19,
                                           color: isSelected
-                                              ? const Color(0xFFFF8A00)
+                                              ? const Color(0xFFFF5E00)
                                               : const Color(0xFFCBD5E1),
                                         ),
                                       ],
@@ -258,7 +248,7 @@ class CancelBookingBottomSheet {
                                   Icon(
                                     Icons.info_outline_rounded,
                                     size: 18,
-                                    color: const Color(0xFF2563EB),
+                                    color: Color(0xFF2563EB),
                                   ),
                                   SizedBox(width: 10),
                                   Expanded(
@@ -306,6 +296,7 @@ class CancelBookingBottomSheet {
                                     parentContext,
                                     bookingId,
                                     serviceDate,
+                                    timeSlot,
                                     bookingDate,
                                     status,
                                     reason,
@@ -334,7 +325,7 @@ class CancelBookingBottomSheet {
                                   'Confirm Cancellation',
                                   style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
@@ -361,7 +352,7 @@ class CancelBookingBottomSheet {
                                   'Keep My Booking',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),

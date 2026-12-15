@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-
+import '../core/services/app_audio_service.dart';
 import 'booking_details_page.dart';
 
 class BookingConfirmationScreen extends StatefulWidget {
@@ -30,6 +30,8 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
   static const Color inkPrimary = Color(0xFF14171F);
   static const Color inkSecondary = Color(0xFF667085);
   static const Color hairline = Color(0xFFEAECF0);
+
+  bool _successSoundPlayed = false;
 
   late AnimationController _checkController;
   late AnimationController _pulseController;
@@ -96,6 +98,18 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
     _checkController.forward();
     _confettiController.forward();
     _slideController.forward();
+  }
+
+  void _playBookingSuccessSound() {
+    if (_successSoundPlayed) return;
+
+    _successSoundPlayed = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      AppAudioService.instance.playBookingSuccess();
+    });
   }
 
   @override
@@ -261,7 +275,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 23,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: -0.4,
                     color: inkPrimary,
                   ),
@@ -399,7 +413,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 0.2,
                         color: inkPrimary,
                       ),
@@ -490,7 +504,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                       "Bill & Booking Receipt",
                       style: TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: -0.2,
                         color: inkPrimary,
                       ),
@@ -528,7 +542,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                               bookingNumber,
                               style: const TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: brandOrange,
                               ),
                             ),
@@ -615,7 +629,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                       "Total Payable",
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: inkPrimary,
                       ),
                     ),
@@ -634,7 +648,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                   totalAmount,
                   style: const TextStyle(
                     fontSize: 19,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: -0.3,
                     color: inkPrimary,
                   ),
@@ -697,7 +711,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -729,7 +743,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -749,7 +763,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
   }
 
   void _viewBooking() {
-    Navigator.pushReplacement(
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
         builder: (_) =>
@@ -757,6 +771,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
               bookingId: widget.bookingId,
             ),
       ),
+          (route) => route.isFirst,
     );
   }
 
@@ -821,7 +836,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 15.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: inkPrimary,
                           ),
                         ),
@@ -832,7 +847,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                             "Back to Home",
                             style: TextStyle(
                               color: brandOrange,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -850,6 +865,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen>
                 child: Text("Unable to load booking details"),
               );
             }
+
+            // Play only after booking details have loaded successfully.
+            _playBookingSuccessSound();
 
             final String bookingNumber =
             (data["bookingId"] ?? widget.bookingId).toString();

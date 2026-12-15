@@ -101,7 +101,7 @@ class SupportHomeScreen extends ConsumerWidget {
               'Support Center',
               style: TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: Color(0xFF1F2937),
                 letterSpacing: -0.4,
               ),
@@ -175,7 +175,7 @@ class SupportHomeScreen extends ConsumerWidget {
                             const Text(
                               "Working Hours",
                               style: TextStyle(
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 fontSize: 15,
                                 color: Colors.black87,
                               ),
@@ -204,7 +204,7 @@ class SupportHomeScreen extends ConsumerWidget {
               Text(
                 "Quick Actions",
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w500,
                   color: Colors.black87,
                   fontSize: 17,
                 ),
@@ -310,7 +310,7 @@ class SupportHomeScreen extends ConsumerWidget {
                                 item.title,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   fontSize: 13,
                                   color: Colors.black87,
                                 ),
@@ -352,7 +352,7 @@ class SupportHomeScreen extends ConsumerWidget {
                         const Text(
                           "Need Immediate Help?",
                           style: TextStyle(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             fontSize: 16,
                             color: Colors.black87,
                           ),
@@ -400,7 +400,7 @@ class SupportHomeScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [
-                                Color(0xFFFF8A00),
+                                Color(0xFFFF5E00),
                                 Color(0xFFFF5E00),
                               ],
                             ),
@@ -411,7 +411,7 @@ class SupportHomeScreen extends ConsumerWidget {
                               "Contact Support Now",
                               style: TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: Colors.white,
                               ),
                             ),

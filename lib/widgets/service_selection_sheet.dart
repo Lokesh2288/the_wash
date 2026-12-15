@@ -75,7 +75,7 @@ class ServiceSelectionSheet extends StatelessWidget {
                               "STEP 1 OF 2",
                               style: TextStyle(
                                 fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w500,
                                 letterSpacing: 0.5,
                                 color: _primaryOrange,
                               ),
@@ -88,7 +88,7 @@ class ServiceSelectionSheet extends StatelessWidget {
                               ? "Choose a Service"
                               : "All Reminders Active",
                           style: const TextStyle(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w500,
                             fontSize: 20,
                             color: _inkPrimary,
                             letterSpacing: -0.4,
@@ -163,7 +163,7 @@ class ServiceSelectionSheet extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             color: _inkPrimary,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             height: 1.35,
                           ),
                         ),
@@ -268,7 +268,7 @@ class ServiceSelectionSheet extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 15,
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w500,
                                         color: _inkPrimary,
                                         letterSpacing: -0.2,
                                       ),
@@ -344,7 +344,7 @@ class ServiceSelectionSheet extends StatelessWidget {
                             "You're All Caught Up!",
                             style: TextStyle(
                               fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               color: _inkPrimary,
                             ),
                           ),
@@ -406,7 +406,7 @@ class ServiceSelectionSheet extends StatelessWidget {
                           "Got It",
                           style: TextStyle(
                             fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: Colors.white,
                           ),
                         ),
@@ -436,7 +436,7 @@ class ServiceSelectionSheet extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: _inkPrimary,
                 ),
               ),

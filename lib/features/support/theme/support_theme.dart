@@ -17,7 +17,7 @@ class SupportColors {
   SupportColors._();
 
   /// Brand
-  static const Color primary = Color(0xFFFF8A00);
+  static const Color primary = Color(0xFFFF5E00);
   static const Color secondary = Color(0xFFFF5E00);
 
   /// Background
@@ -43,7 +43,7 @@ class SupportColors {
 
   /// Ticket Status
   static const Color open = Color(0xFF1976D2);
-  static const Color assigned = Color(0xFFFF8A00);
+  static const Color assigned = Color(0xFFFF5E00);
   static const Color inProgress = Color(0xFFFF5722);
   static const Color waiting = Color(0xFF7B1FA2);
   static const Color resolved = Color(0xFF2E7D32);
@@ -140,19 +140,19 @@ class SupportTextStyles {
 
   static const TextStyle title = TextStyle(
     fontSize: 22,
-    fontWeight: FontWeight.bold,
+    fontWeight: FontWeight.w500,
     color: SupportColors.textPrimary,
   );
 
   static const TextStyle heading = TextStyle(
     fontSize: 18,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w500,
     color: SupportColors.textPrimary,
   );
 
   static const TextStyle subtitle = TextStyle(
     fontSize: 15,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     color: SupportColors.textPrimary,
   );
 
@@ -169,7 +169,7 @@ class SupportTextStyles {
 
   static const TextStyle button = TextStyle(
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     color: Colors.white,
   );
 }

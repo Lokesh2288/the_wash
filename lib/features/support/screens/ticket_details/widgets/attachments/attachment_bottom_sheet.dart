@@ -52,7 +52,7 @@ class _AttachmentSheet extends StatelessWidget {
             const Text(
               "Upload Attachment",
               style: TextStyle(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 fontSize: 18,
               ),
             ),
@@ -161,14 +161,14 @@ class _Tile extends StatelessWidget {
         const Color(0xFFFFF3E0),
         child: Icon(
           icon,
-          color: const Color(0xFFFF8A00),
+          color: const Color(0xFFFF5E00),
         ),
       ),
 
       title: Text(
         title,
         style: const TextStyle(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
         ),
       ),
 

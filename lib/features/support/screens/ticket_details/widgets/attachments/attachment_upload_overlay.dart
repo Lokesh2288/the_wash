@@ -21,7 +21,7 @@ class AttachmentUploadOverlay extends StatelessWidget {
                 Text(
                   "Uploading attachment...",
                   style: TextStyle(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],

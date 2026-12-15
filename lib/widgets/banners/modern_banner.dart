@@ -89,7 +89,7 @@ class ModernBanner extends StatelessWidget {
                           style: GoogleFonts.montserrat(
                             color: Colors.white,
                             fontSize: 23,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w500,
                             letterSpacing: 0.4,
                             height: 1,
                           ),
@@ -109,7 +109,7 @@ class ModernBanner extends StatelessWidget {
                                 style: GoogleFonts.inter(
                                   color: Colors.white.withOpacity(.90),
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   letterSpacing: 1,
                                   height: 1.45,
                                 ),
@@ -120,7 +120,7 @@ class ModernBanner extends StatelessWidget {
                                 style: GoogleFonts.bebasNeue(
                                   color: Colors.white,
                                   fontSize: 52,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w500,
                                   letterSpacing: 1.2,
                                   height: 1,
                                 ),
@@ -131,7 +131,7 @@ class ModernBanner extends StatelessWidget {
                                 style: GoogleFonts.bebasNeue(
                                   color: const Color(0xFFFFD54F),
                                   fontSize: 52,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w500,
                                   letterSpacing: 1.2,
                                   height: .9,
                                 ),

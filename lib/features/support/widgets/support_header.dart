@@ -12,7 +12,7 @@ class SupportHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primary = Color(0xFFFF8A00);
+    const primary = Color(0xFFFF5E00);
     const secondary = Color(0xFFFF5E00);
 
     return Container(
@@ -66,7 +66,7 @@ class SupportHeader extends StatelessWidget {
                     : "Support Offline",
                 style: const TextStyle(
                   color: Colors.white,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
 
@@ -142,7 +142,7 @@ class SupportHeader extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 28,
                         color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
 
@@ -204,7 +204,7 @@ class SupportHeader extends StatelessWidget {
                         settings.responseTime,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w500,
                           fontSize: 15,
                         ),
                       ),

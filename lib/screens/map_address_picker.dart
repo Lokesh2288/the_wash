@@ -21,7 +21,7 @@ class MapAddressPicker extends StatefulWidget {
 
 class _MapAddressPickerState extends State<MapAddressPicker> {
   static const Color _accentColor = Color(0xFFFF5E00);
-  static const Color _accentLightColor = Color(0xFFFF8A00);
+  static const Color _accentLightColor = Color(0xFFFF5E00);
   static const Color _textPrimary = Color(0xFF1F2937);
   static const String _recentPrefsKey = 'recent_service_locations_v1';
 
@@ -382,7 +382,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: _textPrimary,
                       ),
                     ),
@@ -480,7 +480,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                             "Change service location",
                             style: TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: _textPrimary,
                               letterSpacing: -0.3,
                             ),
@@ -590,7 +590,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                                               "Use current location",
                                               style: TextStyle(
                                                 fontSize: 15,
-                                                fontWeight: FontWeight.w700,
+                                                fontWeight: FontWeight.w500,
                                                 color: _accentColor,
                                               ),
                                             ),
@@ -627,7 +627,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                             "Recently searched locations",
                             style: TextStyle(
                               fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: Colors.grey.shade700,
                             ),
                           ),
@@ -744,7 +744,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                                                     style: const TextStyle(
                                                       fontSize: 15,
                                                       fontWeight:
-                                                      FontWeight.w700,
+                                                      FontWeight.w500,
                                                       color: _textPrimary,
                                                     ),
                                                   ),
@@ -817,7 +817,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                     "Select service location",
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: _textPrimary,
                       letterSpacing: -0.3,
                     ),
@@ -878,7 +878,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                             SizedBox(height: 1),
@@ -967,7 +967,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                                 "Use current location",
                                 style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   color: _accentColor,
                                 ),
                               ),
@@ -1040,7 +1040,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                   "Service location",
                   style: TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Colors.grey.shade600,
                   ),
                 ),
@@ -1087,7 +1087,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: _textPrimary,
                               ),
                             ),
@@ -1129,7 +1129,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                           "Change",
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -1191,7 +1191,7 @@ class _MapAddressPickerState extends State<MapAddressPicker> {
                             "Confirm Location",
                             style: TextStyle(
                               fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: canConfirm
                                   ? Colors.white
                                   : Colors.grey.shade500,

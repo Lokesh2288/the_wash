@@ -223,7 +223,7 @@ class _BookingCard extends StatelessWidget {
               booking.status,
               style: SupportTextStyles.caption.copyWith(
                 color: SupportColors.primary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

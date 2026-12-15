@@ -5,18 +5,28 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:the_wash/services/location_helper.dart';
+import 'package:the_wash/services/service_area_checker.dart';
 import 'map_address_picker.dart';
 
 class AddAddressScreen extends StatefulWidget {
   final String? addressId;
   final Map<String, dynamic>? addressData;
   final bool isDefaultAddress;
+  final VoidCallback? onAddressSaved;
+
+  final double? initialLatitude;
+  final double? initialLongitude;
+  final String? initialAddress;
 
   const AddAddressScreen({
     super.key,
     this.addressId,
     this.addressData,
+    this.onAddressSaved,
     this.isDefaultAddress = true,
+    this.initialLatitude,
+    this.initialLongitude,
+    this.initialAddress,
   });
 
   @override
@@ -25,7 +35,7 @@ class AddAddressScreen extends StatefulWidget {
 
 class _AddAddressScreenState extends State<AddAddressScreen> {
   static const Color _accentColor = Color(0xFFFF5E00);
-  static const Color _accentLightColor = Color(0xFFFF8A00);
+  static const Color _accentLightColor = Color(0xFFFF5E00);
   static const Color _textPrimary = Color(0xFF1F2937);
 
   final _formKey = GlobalKey<FormState>();
@@ -45,15 +55,25 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   @override
   void initState() {
     super.initState();
+
     if (widget.addressData != null) {
       _populateData();
       isDefault = widget.isDefaultAddress;
     } else {
-      Future.microtask(() async {
-        final enabled = await LocationHelper.checkLocationEnabled(context);
-        if (!enabled) return;
-        getCurrentLocation();
-      });
+      isDefault = widget.isDefaultAddress;
+
+      // Populate coordinates selected from the map.
+      if (widget.initialLatitude != null &&
+          widget.initialLongitude != null) {
+        selectedLatLng = LatLng(
+          widget.initialLatitude!,
+          widget.initialLongitude!,
+        );
+
+        areaController.text = widget.initialAddress ?? '';
+
+        _populateInitialLocationDetails();
+      }
     }
   }
 
@@ -69,29 +89,12 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   }
 
   Future<bool> _isServiceableLocation() async {
-    try {
-      final city = cityController.text.trim().toLowerCase();
+    if (selectedLatLng == null) return false;
 
-      final services = await FirebaseFirestore.instance
-          .collection("services")
-          .get();
-
-      final Set<String> serviceAreas = {};
-
-      for (final doc in services.docs) {
-        final data = doc.data();
-        final areas = List<String>.from(data["serviceArea"] ?? []);
-
-        for (final area in areas) {
-          serviceAreas.add(area.trim().toLowerCase());
-        }
-      }
-
-      return serviceAreas.contains(city);
-    } catch (e) {
-      debugPrint("Service area check error: $e");
-      return false;
-    }
+    return ServiceAreaChecker.isCoordinatesSupported(
+      latitude: selectedLatLng!.latitude,
+      longitude: selectedLatLng!.longitude,
+    );
   }
 
   void _populateData() {
@@ -111,42 +114,161 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   }
 
   Future<void> getCurrentLocation() async {
+    if (loadingLocation) return;
+
     setState(() => loadingLocation = true);
+
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      // 1. Check whether device location services are enabled.
+      final bool serviceEnabled =
+      await Geolocator.isLocationServiceEnabled();
+
       if (!serviceEnabled) {
-        setState(() => loadingLocation = false);
         if (!mounted) return;
-        await LocationHelper.checkLocationEnabled(context);
+
+        setState(() => loadingLocation = false);
+
+        _showError(
+          "Please enable your device location to use your current location.",
+        );
         return;
       }
+
+      // 2. Check location permission.
       LocationPermission permission = await Geolocator.checkPermission();
+
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.deniedForever) {
+
+      if (!mounted) return;
+
+      if (permission == LocationPermission.denied) {
         setState(() => loadingLocation = false);
+
+        _showError(
+          "Location permission is required to get your current location.",
+        );
         return;
       }
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+
+      if (permission == LocationPermission.deniedForever) {
+        setState(() => loadingLocation = false);
+
+        _showError(
+          "Location permission is permanently denied. Please enable it from app settings.",
+        );
+
+        await Geolocator.openAppSettings();
+        return;
+      }
+
+      // 3. Get current device coordinates.
+      final Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
       );
-      selectedLatLng = LatLng(position.latitude, position.longitude);
-      List<Placemark> placemarks = await placemarkFromCoordinates(
+
+      // 4. Reverse geocode the selected coordinates.
+      final List<Placemark> placemarks = await placemarkFromCoordinates(
         position.latitude,
         position.longitude,
       );
-      Placemark place = placemarks.first;
+
+      if (placemarks.isEmpty) {
+        if (!mounted) return;
+
+        setState(() => loadingLocation = false);
+        _showError(
+            "Unable to identify your current address. Please try again.");
+        return;
+      }
+
+      final Placemark place = placemarks.first;
+
+      if (!mounted) return;
+
+      // 5. Update selected coordinates and address fields.
       setState(() {
-        areaController.text = place.street ?? "";
-        cityController.text = place.locality ?? "";
+        selectedLatLng = LatLng(
+          position.latitude,
+          position.longitude,
+        );
+
+        areaController.text = [
+          place.street,
+          place.subLocality,
+        ].where((value) =>
+        value != null && value
+            .trim()
+            .isNotEmpty)
+            .map((value) => value!.trim())
+            .toSet()
+            .join(", ");
+
+        cityController.text =
+            place.locality ?? place.subAdministrativeArea ?? "";
+
         stateController.text = place.administrativeArea ?? "";
+
         pincodeController.text = place.postalCode ?? "";
+
         loadingLocation = false;
       });
     } catch (e) {
+      debugPrint("Get current location error: $e");
+
+      if (!mounted) return;
+
       setState(() => loadingLocation = false);
-      _showError("Failed to get location");
+
+      _showError("Failed to get your current location. Please try again.");
+    }
+  }
+
+  Future<void> _populateInitialLocationDetails() async {
+    try {
+      if (selectedLatLng == null) return;
+
+      final placemarks = await placemarkFromCoordinates(
+        selectedLatLng!.latitude,
+        selectedLatLng!.longitude,
+      );
+
+      if (!mounted || placemarks.isEmpty) return;
+
+      final place = placemarks.first;
+
+      setState(() {
+        if (areaController.text
+            .trim()
+            .isEmpty) {
+          areaController.text = [
+            place.street,
+            place.subLocality,
+          ]
+              .where((value) =>
+          value != null && value
+              .trim()
+              .isNotEmpty)
+              .map((value) => value!.trim())
+              .toSet()
+              .join(', ');
+        }
+
+        cityController.text =
+            place.locality ?? place.subAdministrativeArea ?? '';
+
+        stateController.text =
+            place.administrativeArea ?? '';
+
+        pincodeController.text =
+            place.postalCode ?? '';
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Initial address geocoding error: $error');
+      debugPrintStack(stackTrace: stackTrace);
     }
   }
 
@@ -173,6 +295,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
   Future<void> saveAddress() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (selectedLatLng == null) {
+      _showError(
+        'Please select your location using GPS or the map.',
+      );
+      return;
+    }
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -224,7 +353,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: _textPrimary,
                     ),
                   ),
@@ -256,7 +385,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                         "UNDERSTOOD",
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: Colors.white,
                           letterSpacing: 0.4,
                         ),
@@ -321,6 +450,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
     if (!mounted) return;
 
+    setState(() => isLoading = false);
+
+    if (widget.onAddressSaved != null) {
+      widget.onAddressSaved!();
+      return;
+    }
+
     Navigator.pop(context, true);
   }
 
@@ -348,7 +484,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
           widget.addressId == null ? "Add New Address" : "Update Address",
           style: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: _textPrimary,
             letterSpacing: -0.3,
           ),
@@ -378,7 +514,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 "Save address as",
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: Colors.grey.shade700,
                 ),
               ),
@@ -389,7 +525,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 "Address details",
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: Colors.grey.shade700,
                 ),
               ),
@@ -502,7 +638,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                     Text(
                       title,
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         fontSize: 14.5,
                         color: isAccentIcon ? _accentColor : _textPrimary,
                       ),
@@ -577,7 +713,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                         style: TextStyle(
                           color: isSelected ? _accentColor : _textPrimary,
                           fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                          isSelected ? FontWeight.w500 : FontWeight.w500,
                           fontSize: 13.5,
                         ),
                       ),
@@ -694,7 +830,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
           ),
           floatingLabelStyle: const TextStyle(
             color: _accentColor,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
           hintText: hint,
           hintStyle: TextStyle(
@@ -756,7 +892,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         title: const Text(
           "Set as default address",
           style: TextStyle(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             fontSize: 14.5,
             color: _textPrimary,
           ),
@@ -816,7 +952,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
               style: const TextStyle(
                 fontSize: 15.5,
                 color: Colors.white,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 letterSpacing: 0.2,
               ),
             ),

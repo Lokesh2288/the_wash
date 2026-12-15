@@ -144,7 +144,7 @@ class _InstructionBottomSheetContentState
                         _isEditing ? 'Edit Instructions' : 'Add Instructions',
                         style: const TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                           letterSpacing: -0.5,
                           color: Color(0xFF101010),
                         ),
@@ -176,7 +176,7 @@ class _InstructionBottomSheetContentState
             const Text(
               'Special Instructions',
               style: TextStyle(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 fontSize: 13,
                 color: Color(0xFF0F172A),
               ),
@@ -217,7 +217,7 @@ class _InstructionBottomSheetContentState
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(
-                    color: Color(0xFFFF8A00),
+                    color: Color(0xFFFF5E00),
                     width: 1.5,
                   ),
                 ),
@@ -241,7 +241,7 @@ class _InstructionBottomSheetContentState
                       'Cancel',
                       style: TextStyle(
                         color: Color(0xFF101010),
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -273,7 +273,7 @@ class _InstructionBottomSheetContentState
                         _isEditing ? 'Save Changes' : 'Add Instruction',
                         style: const TextStyle(
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),

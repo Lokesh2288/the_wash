@@ -20,7 +20,7 @@ class SupportInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFFFF8A00);
+    const primaryColor = Color(0xFFFF5E00);
 
     return Material(
       color: Colors.white,
@@ -69,7 +69,7 @@ class SupportInfoCard extends StatelessWidget {
                       value,
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Colors.black87,
                       ),
                     ),

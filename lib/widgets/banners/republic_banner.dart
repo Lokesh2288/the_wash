@@ -58,7 +58,7 @@ class RepublicBanner extends StatelessWidget {
                     child: Text(
                       "🇮🇳 REPUBLIC DAY",
                       style: GoogleFonts.inter(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         fontSize: 12,
                       ),
                     ),
@@ -68,7 +68,7 @@ class RepublicBanner extends StatelessWidget {
                     title.toUpperCase(),
                     style: GoogleFonts.montserrat(
                       fontSize: 24,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                       color: Colors.black87,
                     ),
                   ),

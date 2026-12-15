@@ -1,6 +1,4 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 
@@ -82,7 +80,7 @@ class AgentDetailsPage extends StatelessWidget {
               agent['name'],
               style: const TextStyle(
                 fontSize: 22,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w500,
               ),
             ),
 
@@ -263,7 +261,7 @@ Widget _statBox(String value, String label) {
     ),
     child: Column(
       children: [
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
         const SizedBox(height: 4),
         Text(label, style: const TextStyle(fontSize: 12)),
       ],
@@ -279,10 +277,26 @@ Widget _sectionTitle(String title, {String? action}) {
       children: [
         Text(title,
             style: const TextStyle(
-                fontSize: 16, fontWeight: FontWeight.bold)),
+                fontSize: 16, fontWeight: FontWeight.w500)),
         if (action != null)
           Text(action, style: const TextStyle(color: Colors.black54)),
       ],
     ),
   );
+}
+
+String _formatDateTime(dynamic rawDate) {
+  if (rawDate == null) return "";
+  DateTime? dt;
+  if (rawDate is Timestamp) {
+    dt = rawDate.toDate();
+  } else if (rawDate is DateTime) {
+    dt = rawDate;
+  } else if (rawDate is String) {
+    dt = DateTime.tryParse(rawDate);
+  } else if (rawDate is int) {
+    dt = DateTime.fromMillisecondsSinceEpoch(rawDate);
+  }
+  if (dt == null) return "";
+  return DateFormat("dd MMM yyyy, hh:mm a").format(dt);
 }

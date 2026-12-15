@@ -206,13 +206,13 @@ class _FullScreenTrackingPageState extends State<FullScreenTrackingPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
-                    Icons.delivery_dining, color: Color(0xFFFF8A00), size: 18),
+                    Icons.delivery_dining, color: Color(0xFFFF5E00), size: 18),
                 const SizedBox(width: 12),
                 Text(
                   isArrived ? "Agent has Arrived" : "Arriving in $etaText",
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     fontSize: 14,
                     letterSpacing: -0.2,
                   ),
@@ -295,7 +295,7 @@ class _FullScreenTrackingPageState extends State<FullScreenTrackingPage> {
                   data?['name'] ?? "Your Professional",
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Colors.black87,
                     letterSpacing: -0.3,
                   ),
@@ -307,7 +307,7 @@ class _FullScreenTrackingPageState extends State<FullScreenTrackingPage> {
                     const SizedBox(width: 2),
                     Text(
                       rating,
-                      style: const TextStyle(fontWeight: FontWeight.w600,
+                      style: const TextStyle(fontWeight: FontWeight.w500,
                           fontSize: 13,
                           color: Colors.black87),
                     ),
@@ -366,7 +366,7 @@ class _FullScreenTrackingPageState extends State<FullScreenTrackingPage> {
                     "Ready to begin?",
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w500,
                       color: Colors.black87,
                     ),
                   ),
@@ -387,7 +387,7 @@ class _FullScreenTrackingPageState extends State<FullScreenTrackingPage> {
                   "SHARE OTP: ${widget.bookingData?['otp'] ?? '1234'}",
                   style: const TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 2,
                   ),
                 ),
@@ -402,7 +402,7 @@ class _FullScreenTrackingPageState extends State<FullScreenTrackingPage> {
                 "Agent Route".toUpperCase(),
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: Colors.grey[500],
                   letterSpacing: 1.2,
                 ),

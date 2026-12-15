@@ -49,7 +49,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               "Mark all as read?",
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: _inkDark,
               ),
             ),
@@ -68,7 +68,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   "Cancel",
                   style: TextStyle(
                     color: _mutedText,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -78,7 +78,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   "Mark all read",
                   style: TextStyle(
                     color: _primaryOrange,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -142,7 +142,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           "Notifications",
           style: TextStyle(
             color: _inkDark,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             fontSize: 18,
             letterSpacing: -0.2,
           ),
@@ -349,7 +349,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 "Load more",
                                 style: TextStyle(
                                   fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   decoration: TextDecoration.underline,
                                   decorationColor: _primaryOrange,
                                 ),
@@ -534,8 +534,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                                 style: TextStyle(
                                                   fontSize: 15,
                                                   fontWeight: isRead
-                                                      ? FontWeight.w600
-                                                      : FontWeight.w700,
+                                                      ? FontWeight.w500
+                                                      : FontWeight.w500,
                                                   color: _inkDark,
                                                 ),
                                               ),
@@ -634,7 +634,7 @@ class _FilterChip extends StatelessWidget {
         title,
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           color: selected ? Colors.white : _inkDark,
         ),
       ),

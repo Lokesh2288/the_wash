@@ -57,7 +57,7 @@ class _FaqScreenState extends ConsumerState<FaqScreen> {
           'FAQs',
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: Color(0xFF1F2937),
             letterSpacing: -0.4,
           ),
@@ -148,7 +148,7 @@ class _FaqScreenState extends ConsumerState<FaqScreen> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFF8A00),
+                              color: const Color(0xFFFF5E00),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(
@@ -166,7 +166,7 @@ class _FaqScreenState extends ConsumerState<FaqScreen> {
                                   'Frequently Asked Questions',
                                   style: TextStyle(
                                     fontSize: 17,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: Color(0xFF212121),
                                   ),
                                 ),
@@ -303,7 +303,7 @@ class _FaqScreenState extends ConsumerState<FaqScreen> {
                             'No FAQs found',
                             style: TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: Colors.grey.shade800,
                             ),
                           ),
@@ -377,7 +377,7 @@ class _FaqTile extends ConsumerWidget {
           title: Text(
             faq.question,
             style: const TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               fontSize: 15,
               color: Colors.black,
             ),

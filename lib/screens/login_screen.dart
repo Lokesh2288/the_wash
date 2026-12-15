@@ -17,6 +17,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _isLoading = false;
 
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    super.dispose();
+  }
+
   Future<void> _sendOtp() async {
     String phone = _phoneController.text.trim();
 
@@ -36,12 +42,14 @@ class _LoginScreenState extends State<LoginScreen> {
         debugPrint('CREDENTIAL RECEIVED');
       },
       verificationFailed: (FirebaseAuthException e) {
+        if (!mounted) return;
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.message ?? "Verification Failed")),
         );
       },
       codeSent: (String verificationId, int? resendToken) {
+        if (!mounted) return;
         setState(() => _isLoading = false);
 
         Navigator.push(
@@ -51,6 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 OtpVerificationScreen(
                   verificationId: verificationId,
                   phoneNumber: phone,
+                  resendToken: resendToken,
                 ),
           ),
         );
@@ -97,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     "Welcome to\nThe Wash Family!",
                     style: TextStyle(
                       fontSize: 30,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       height: 1.2,
                       letterSpacing: -0.3,
                       color: Color(0xFF2E2E2E),
@@ -225,7 +234,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFFFF8A00),
+                                    Color(0xFFFF5E00),
                                     Color(0xFFFF5E00),
                                   ],
                                 ),
@@ -242,7 +251,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   "Continue to verify",
                                   style: TextStyle(
                                     fontSize: 18,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     letterSpacing: -0.3,
                                     color: Colors.white,
                                   ),

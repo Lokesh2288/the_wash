@@ -155,7 +155,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> {
           "Offers & Promo Codes",
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: _inkPrimary,
             letterSpacing: -0.3,
           ),
@@ -277,7 +277,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> {
                       "Apply",
                       style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -291,7 +291,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> {
               _inlineError!,
               style: const TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: Color(0xFFDC2626),
               ),
             ),
@@ -319,7 +319,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> {
               "Applied promo code: $code",
               style: const TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: Color(0xFF15803D),
               ),
             ),
@@ -430,7 +430,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> {
                 "Load more",
                 style: TextStyle(
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   decoration: TextDecoration.underline,
                   decorationColor: _primaryOrange,
                 ),
@@ -458,7 +458,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> {
         title,
         style: const TextStyle(
           fontSize: 16,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w500,
           color: _inkPrimary,
           letterSpacing: -0.2,
         ),
@@ -513,7 +513,7 @@ class _PromoCodesScreenState extends State<PromoCodesScreen> {
                 "No Offers Available",
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   fontSize: 17,
                   color: _inkPrimary,
                 ),

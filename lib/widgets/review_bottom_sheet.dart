@@ -64,7 +64,7 @@ class ReviewBottomSheet {
                                 : "Rate Your Experience",
                             style: const TextStyle(
                               fontSize: 22,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: -0.5,
                               color: Color(0xFF1A1A1A),
                             ),
@@ -158,7 +158,7 @@ class ReviewBottomSheet {
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 elevation: 0,
-                                backgroundColor: const Color(0xFFFF8A00),
+                                backgroundColor: const Color(0xFFFF5E00),
                                 disabledBackgroundColor:
                                 Colors.grey.shade300,
                                 shape: RoundedRectangleBorder(
@@ -343,7 +343,7 @@ class ReviewBottomSheet {
                                 style: const TextStyle(
                                   fontSize: 16,
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   letterSpacing: 0.2,
                                 ),
                               ),

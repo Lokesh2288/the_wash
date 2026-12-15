@@ -71,7 +71,7 @@ class FestivalBanner extends StatelessWidget {
                       "🎉 FESTIVAL OFFER",
                       style: GoogleFonts.inter(
                         color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         fontSize: 12,
                       ),
                     ),
@@ -82,7 +82,7 @@ class FestivalBanner extends StatelessWidget {
                     style: GoogleFonts.montserrat(
                       color: Colors.white,
                       fontSize: 24,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   Text(

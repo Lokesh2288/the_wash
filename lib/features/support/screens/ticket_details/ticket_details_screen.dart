@@ -39,7 +39,7 @@ class _TicketDetailsScreenState extends ConsumerState<TicketDetailsScreen> {
         title: const Text("Ticket Details",
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: Color(0xFF1F2937),
             letterSpacing: -0.4,
           ),

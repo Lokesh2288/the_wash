@@ -21,7 +21,7 @@ class ReviewSection extends StatefulWidget {
 class _ReviewSectionState extends State<ReviewSection> {
   int visibleReviews = 5;
 
-  static const Color _orange = Color(0xFFFF8A00);
+  static const Color _orange = Color(0xFFFF5E00);
   static const Color _navy = Color(0xFF252D3A);
 
   @override
@@ -84,7 +84,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                     'Customer Reviews (${docs.length})',
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: -0.4,
                       color: _navy,
                     ),
@@ -101,7 +101,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                     'Write a Review',
                     style: TextStyle(
                       color: _orange,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w500,
                       fontSize: 13,
                     ),
                   ),
@@ -125,7 +125,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                         'Overall Rating',
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: Colors.grey.shade700,
                         ),
                       ),
@@ -135,7 +135,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                         style: const TextStyle(
                           fontSize: 44,
                           height: 1,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: _navy,
                         ),
                       ),
@@ -209,7 +209,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                     'Show More Reviews',
                     style: TextStyle(
                       color: _orange,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -222,7 +222,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                     'Show Less',
                     style: TextStyle(
                       color: _orange,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -269,7 +269,7 @@ class _ReviewSectionState extends State<ReviewSection> {
             style: TextStyle(
               fontSize: 10.5,
               color: Colors.grey.shade600,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -301,7 +301,7 @@ class _ReviewSectionState extends State<ReviewSection> {
             'No reviews yet',
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: _navy,
             ),
           ),
@@ -323,7 +323,7 @@ class _ReviewSectionState extends State<ReviewSection> {
               'Write a review',
               style: TextStyle(
                 color: _orange,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
             style: TextButton.styleFrom(

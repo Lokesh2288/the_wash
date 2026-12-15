@@ -12,7 +12,7 @@ class EmergencySupportCard extends StatelessWidget {
     this.buttonText = 'Contact Support',
   });
 
-  static const _primaryColor = Color(0xFFFF8A00);
+  static const _primaryColor = Color(0xFFFF5E00);
   static const _secondaryColor = Color(0xFFFF5E00);
 
   @override
@@ -74,7 +74,7 @@ class EmergencySupportCard extends StatelessWidget {
                         'Need Immediate Help?',
                         style: TextStyle(
                           color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w500,
                           fontSize: 22,
                         ),
                       ),
@@ -144,7 +144,7 @@ class EmergencySupportCard extends StatelessWidget {
                           : "Support team is currently offline",
                       style: const TextStyle(
                         color: Colors.white,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],

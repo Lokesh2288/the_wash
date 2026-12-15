@@ -18,7 +18,7 @@ class UpdateUserInfoScreen extends StatefulWidget {
 
 class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
   static const Color _accentColor = Color(0xFFFF5E00);
-  static const Color _accentLightColor = Color(0xFFFF8A00);
+  static const Color _accentLightColor = Color(0xFFFF5E00);
   static const Color _textPrimary = Color(0xFF1F2937);
 
   final _formKey = GlobalKey<FormState>();
@@ -402,7 +402,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
           isFirstTimeUser ? "Complete Profile" : "Profile Settings",
           style: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: _textPrimary,
             letterSpacing: -0.3,
           ),
@@ -436,7 +436,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                 "Personal details",
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: Colors.grey.shade700,
                 ),
               ),
@@ -502,7 +502,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                         const Text(
                           "Quick Update",
                           style: TextStyle(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             fontSize: 15,
                             color: _textPrimary,
                           ),
@@ -532,7 +532,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                           "Update/Add Details with Google",
                           style: TextStyle(
                             color: _textPrimary,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             fontSize: 13.5,
                           ),
                         ),
@@ -556,7 +556,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                 "Offers & referrals",
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: Colors.grey.shade700,
                 ),
               ),
@@ -656,7 +656,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
             style: TextStyle(
               color: _textPrimary,
               fontSize: 13.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 2),
@@ -715,7 +715,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
           ),
           floatingLabelStyle: const TextStyle(
             color: _accentColor,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
           hintText: hint,
           hintStyle: TextStyle(
@@ -796,7 +796,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
               isFirstTimeUser ? "COMPLETE REGISTRATION" : "SAVE CHANGES",
               style: const TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 fontSize: 15,
                 letterSpacing: 0.3,
               ),
@@ -855,7 +855,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                       "Verify Phone",
                       style: TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: _textPrimary,
                       ),
                     ),
@@ -881,7 +881,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                             keyboardType: TextInputType.number,
                             maxLength: 1,
                             style: const TextStyle(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: _textPrimary,
                             ),
                             decoration: InputDecoration(
@@ -957,7 +957,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                           "VERIFY",
                           style: TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -969,7 +969,7 @@ class _UpdateUserInfoScreenState extends State<UpdateUserInfoScreen> {
                         "Cancel",
                         style: TextStyle(
                           color: Colors.grey.shade600,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),

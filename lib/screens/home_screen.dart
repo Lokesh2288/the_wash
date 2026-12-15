@@ -1,24 +1,15 @@
-import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:dotted_border/dotted_border.dart';
 import '../widgets/banner_slider.dart';
 import 'package:the_wash/services/firestore_service.dart';
-import '../services/notification_service.dart';
 import '../utils/app_spacing.dart';
 import '../widgets/app_section.dart';
-import '../widgets/upcoming_booking_card.dart';
 import '../widgets/home_service_reminder_bottom_sheet.dart';
-import '../widgets/review_slider.dart';
 import 'map_address_picker.dart';
 import 'booking_details_page.dart';
-import 'booking_screen.dart';
 import 'my_bookings_screen.dart';
 import 'profile_setting_screen.dart';
 import 'service_detail_page.dart';
@@ -50,10 +41,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
 
-    Future.microtask(() async {
-      await NotificationService().saveUserToken();
-      await _loadIdToken();
-    });
+    // Firebase Cloud Messaging token persistence is already handled by the app-level auth-state
+    // listener. Avoid repeating that write on every HomeScreen
+    // creation. Do not force-refresh the Firebase ID token during startup.
 
     WidgetsBinding.instance
         .addPostFrameCallback((_) {
@@ -63,22 +53,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int _currentIndex = 0;
   final user = FirebaseAuth.instance.currentUser;
-  String? _idToken;
   final serviceImageUrl = "assets/images/dashboard_header_bg.png";
   bool _reminderSheetShown = false;
-
-  Future<void> _loadIdToken() async {
-    final user = FirebaseAuth.instance.currentUser;
-
-    if (user != null) {
-      final token = await user.getIdToken(true); // true = refresh token
-      debugPrint("JWT Token: $token");
-
-      setState(() {
-        _idToken = token;
-      });
-    }
-  }
 
   Future<void> _checkServiceReminders() async {
     if (_reminderSheetShown) {
@@ -188,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Address selector styled to match the supplied reference.
   void openAddressSheet(BuildContext context) {
-    final themeAccent = const Color(0xFFFF8A00);
+    final themeAccent = const Color(0xFFFF5E00);
     final searchController = TextEditingController();
 
     showModalBottomSheet(
@@ -224,10 +200,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         const Expanded(
                           child: Text(
-                            'Select delivery address',
+                            'Select service address',
                             style: TextStyle(
                               fontSize: 20,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: Color(0xFF252525),
                               letterSpacing: -0.35,
                             ),
@@ -329,12 +305,25 @@ class _HomeScreenState extends State<HomeScreen> {
                             'Saved addresses',
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: Color(0xFF777777),
                             ),
                           ),
                           const SizedBox(height: 12),
-                          StreamBuilder<DocumentSnapshot>(
+                          user == null
+                              ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 28),
+                            child: Center(
+                              child: Text(
+                                'Sign in to view saved addresses',
+                                style: TextStyle(
+                                  color: Color(0xFF929292),
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          )
+                              : StreamBuilder<DocumentSnapshot>(
                             stream: FirebaseFirestore.instance
                                 .collection('users')
                                 .doc(user!.uid)
@@ -344,14 +333,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                 return const Padding(
                                   padding: EdgeInsets.all(24),
                                   child: Center(
-                                    child: CircularProgressIndicator.adaptive(),
+                                    child: CircularProgressIndicator
+                                        .adaptive(),
                                   ),
                                 );
                               }
 
-                              final userData =
-                              userSnap.data!.data() as Map<String, dynamic>?;
-                              final selectedId = userData?['defaultAddressId'];
+                              final userData = userSnap.data!.data()
+                              as Map<String, dynamic>?;
+                              final selectedId =
+                              userData?['defaultAddressId'];
 
                               return StreamBuilder<QuerySnapshot>(
                                 stream: FirebaseFirestore.instance
@@ -380,12 +371,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                   }
 
                                   final query = searchController.text
-                                      .trim().toLowerCase();
+                                      .trim()
+                                      .toLowerCase();
                                   final docs = (snapshot.data?.docs ?? [])
                                       .where((doc) {
-                                    final data = doc.data() as Map<
-                                        String,
-                                        dynamic>;
+                                    final data = doc.data()
+                                    as Map<String, dynamic>;
                                     final searchable = [
                                       data['label'],
                                       data['name'],
@@ -398,8 +389,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                       data['pincode'],
                                       data['phone'],
                                       data['phoneNumber'],
-                                    ].where((value) => value != null)
-                                        .join(' ').toLowerCase();
+                                    ]
+                                        .where((value) => value != null)
+                                        .join(' ')
+                                        .toLowerCase();
                                     return query.isEmpty ||
                                         searchable.contains(query);
                                   }).toList();
@@ -427,32 +420,37 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                   return ListView.separated(
                                     shrinkWrap: true,
-                                    physics: const NeverScrollableScrollPhysics(),
+                                    physics:
+                                    const NeverScrollableScrollPhysics(),
                                     itemCount: docs.length,
                                     separatorBuilder: (_, __) =>
                                     const SizedBox(height: 12),
                                     itemBuilder: (context, index) {
                                       final doc = docs[index];
-                                      final data =
-                                      doc.data() as Map<String, dynamic>;
+                                      final data = doc.data()
+                                      as Map<String, dynamic>;
                                       return _ModernAddressCard(
                                         data: data,
-                                        currentPositionFuture: currentPositionFuture,
+                                        currentPositionFuture:
+                                        currentPositionFuture,
                                         isSelected: doc.id == selectedId,
                                         accentColor: themeAccent,
                                         onTap: () async {
                                           await FirebaseFirestore.instance
                                               .collection('users')
                                               .doc(user!.uid)
-                                              .update(
-                                              {'defaultAddressId': doc.id});
+                                              .update({
+                                            'defaultAddressId': doc.id
+                                          });
                                           if (sheetContext.mounted) {
                                             Navigator.pop(sheetContext);
                                           }
                                         },
                                         onMoreTap: () =>
                                             _showAddressOptions(
-                                              sheetContext, doc.id, data,
+                                              sheetContext,
+                                              doc.id,
+                                              data,
                                             ),
                                       );
                                     },
@@ -498,7 +496,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _showAddressOptions(BuildContext context,
       String addressId,
       Map<String, dynamic> address,) {
-    final accent = const Color(0xFFFF8A00);
+    final accent = const Color(0xFFFF5E00);
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -521,7 +519,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Text(
                 'Select option',
                 style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w600,
+                  fontSize: 18, fontWeight: FontWeight.w500,
                   color: Color(0xFF252525),
                 ),
               ),
@@ -536,7 +534,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       leading: const Icon(Icons.delete_outline_rounded),
                       title: const Text(
                         'Delete address',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(fontWeight: FontWeight.w500),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () async {
@@ -564,7 +562,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ],
                               ),
                         );
-                        if (confirmed == true) {
+                        if (confirmed == true && user != null) {
                           await FirebaseFirestore.instance
                               .collection('users')
                               .doc(user!.uid)
@@ -579,10 +577,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       leading: const Icon(Icons.edit_outlined),
                       title: const Text(
                         'Edit address',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(fontWeight: FontWeight.w500),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () async {
+                        if (user == null) return;
                         final navigator = Navigator.of(context);
                         final isDefaultAddress = addressId ==
                             (await FirebaseFirestore.instance
@@ -651,7 +650,7 @@ class _HomeScreenState extends State<HomeScreen> {
             color: Colors.white,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 18,
                 offset: const Offset(0, -4),
               ),
@@ -707,7 +706,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     shape: BoxShape.circle,
                     gradient: isActive
                         ? const LinearGradient(
-                      colors: [Color(0xFFFF8A00), Color(0xFFFF5E00)],
+                      colors: [Color(0xFFFF5E00), Color(0xFFFF5E00)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ) : null,
@@ -737,7 +736,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           badgeCount > 99 ? "99+" : badgeCount.toString(),
                           style: const TextStyle(color: Colors.white,
                               fontSize: 9,
-                              fontWeight: FontWeight.w700),
+                              fontWeight: FontWeight.w500),
                         ),
                       ),
                     ),
@@ -759,11 +758,335 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildWashHeroHeader() {
+    const Color darkGrey = Color(0xFF424242);
+    const Color orangeDark = Color(0xFFFF5E00);
+    const Color nudeAccent = Color(0xFFC69C72);
+    const Color softNudeBg = Color(0xFFEDE0D4);
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            softNudeBg.withValues(alpha: 0.75),
+            const Color(0xFFF3F4F6),
+          ],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top Row: Brand Logo + Address Box Beside It + Language & Notification Icons
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => openAddressSheet(context),
+                      child: Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: nudeAccent.withValues(alpha: 0.35),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_rounded,
+                              size: 18,
+                              color: orangeDark,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: user == null
+                                  ? const Text(
+                                "Select address",
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: darkGrey,
+                                ),
+                              )
+                                  : StreamBuilder<DocumentSnapshot>(
+                                stream: FirebaseFirestore.instance
+                                    .collection("users")
+                                    .doc(user!.uid)
+                                    .snapshots(),
+                                builder: (context, userSnap) {
+                                  final uData = userSnap.data?.data()
+                                  as Map<String, dynamic>?;
+                                  final defaultAddressId =
+                                  uData?["defaultAddressId"];
+
+                                  if (defaultAddressId == null) {
+                                    return const Text(
+                                      "Add address",
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: darkGrey,
+                                      ),
+                                    );
+                                  }
+
+                                  return StreamBuilder<DocumentSnapshot>(
+                                    stream: FirebaseFirestore.instance
+                                        .collection("users")
+                                        .doc(user!.uid)
+                                        .collection("addresses")
+                                        .doc(defaultAddressId)
+                                        .snapshots(),
+                                    builder: (context, addrSnap) {
+                                      final aData = addrSnap.data?.data()
+                                      as Map<String, dynamic>?;
+                                      final label =
+                                      (aData?["label"] ?? "Home")
+                                          .toString();
+                                      final details = [
+                                        aData?["area"],
+                                        aData?["city"],
+                                      ]
+                                          .where(
+                                            (e) =>
+                                        e != null &&
+                                            e
+                                                .toString()
+                                                .trim()
+                                                .isNotEmpty,
+                                      )
+                                          .join(", ");
+
+                                      return Column(
+                                        mainAxisAlignment:
+                                        MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            label,
+                                            maxLines: 1,
+                                            overflow:
+                                            TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: darkGrey,
+                                              height: 1.15,
+                                            ),
+                                          ),
+                                          Text(
+                                            details.isEmpty
+                                                ? "Tap to change"
+                                                : details,
+                                            maxLines: 1,
+                                            overflow:
+                                            TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w400,
+                                              color: darkGrey
+                                                  .withValues(alpha: 0.75),
+                                              height: 1.15,
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                            ),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 18,
+                              color: darkGrey,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ChangeLanguageScreen(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      height: 44,
+                      width: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.translate_rounded,
+                        color: darkGrey,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  StreamBuilder<QuerySnapshot>(
+                    stream: user == null
+                        ? null
+                        : FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(user!.uid)
+                        .collection('notifications')
+                        .where('isRead', isEqualTo: false)
+                        .limit(1)
+                        .snapshots(),
+                    builder: (context, notifSnapshot) {
+                      final hasUnread =
+                          (notifSnapshot.data?.docs.length ?? 0) > 0;
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const NotificationsScreen(),
+                            ),
+                          );
+                        },
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              height: 44,
+                              width: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.notifications_none_rounded,
+                                color: darkGrey,
+                                size: 22,
+                              ),
+                            ),
+                            if (hasUnread)
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: Container(
+                                  width: 11,
+                                  height: 11,
+                                  decoration: BoxDecoration(
+                                    color: orangeDark,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              // Two-Line Editorial Wash Headline + Nude Accent Stroke
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: RichText(
+                      text: const TextSpan(
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          height: 1.12,
+                          letterSpacing: -0.8,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: "Fresh Start,\n",
+                            style: TextStyle(color: darkGrey),
+                          ),
+                          TextSpan(
+                            text: "Spotless Living",
+                            style: TextStyle(color: orangeDark),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+
+              // Wash Subtitle
+              Text(
+                "Everyday care, deep cleaning, and doorstep convenience at your fingertips.",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w400,
+                  color: darkGrey.withValues(alpha: 0.85),
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _mainHomeTab() {
     return Scaffold(
       backgroundColor: const Color(0xFFF3F4F6),
       body: StreamBuilder<DocumentSnapshot>(
-        stream: FirebaseFirestore.instance
+        stream: user == null
+            ? null
+            : FirebaseFirestore.instance
             .collection("users")
             .doc(user!.uid)
             .snapshots(),
@@ -772,250 +1095,12 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.only(bottom: 50),
             child: Column(
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 10),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => openAddressSheet(context),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 2),
-                                      child: Icon(
-                                          Icons.location_on_rounded, size: 22,
-                                          color: Colors.black87),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment
-                                            .start,
-                                        children: [
-                                          StreamBuilder<DocumentSnapshot>(
-                                            stream: FirebaseFirestore.instance
-                                                .collection("users").doc(
-                                                user!.uid).snapshots(),
-                                            builder: (context, userSnapshot) {
-                                              if (!userSnapshot.hasData)
-                                                return const SizedBox();
-                                              final userData = userSnapshot
-                                                  .data!.data() as Map<
-                                                  String,
-                                                  dynamic>?;
-                                              final defaultAddressId = userData?["defaultAddressId"];
-
-                                              if (defaultAddressId == null) {
-                                                return Text(
-                                                  "Add Address",
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow
-                                                      .ellipsis,
-                                                  style: TextStyle(
-                                                      color: Colors.black
-                                                          .withOpacity(0.6),
-                                                      fontSize: 13,
-                                                      fontWeight: FontWeight
-                                                          .w500),
-                                                );
-                                              }
-
-                                              return StreamBuilder<
-                                                  DocumentSnapshot>(
-                                                stream: FirebaseFirestore
-                                                    .instance
-                                                    .collection(
-                                                    "users")
-                                                    .doc(user!.uid)
-                                                    .collection("addresses")
-                                                    .doc(defaultAddressId)
-                                                    .snapshots(),
-                                                builder: (context,
-                                                    addressSnapshot) {
-                                                  if (!addressSnapshot.hasData)
-                                                    return const SizedBox();
-                                                  final data = addressSnapshot
-                                                      .data!.data() as Map<
-                                                      String,
-                                                      dynamic>?;
-                                                  final String label = (data?["label"] ??
-                                                      "Home").toString();
-                                                  final String address = [
-                                                    data?["city"],
-                                                    data?["houseNo"],
-                                                    data?["area"],
-                                                  ].where((e) =>
-                                                  e != null && e
-                                                      .toString()
-                                                      .trim()
-                                                      .isNotEmpty).join(", ");
-
-                                                  return Column(
-                                                    crossAxisAlignment: CrossAxisAlignment
-                                                        .start,
-                                                    children: [
-                                                      Row(
-                                                        children: [
-                                                          Text(
-                                                            label,
-                                                            style: TextStyle(
-                                                                fontSize: 16,
-                                                                color: Colors
-                                                                    .black
-                                                                    .withOpacity(
-                                                                    0.9),
-                                                                fontWeight: FontWeight
-                                                                    .bold),
-                                                          ),
-                                                          const SizedBox(
-                                                              width: 4),
-                                                          const Icon(Icons
-                                                              .keyboard_arrow_down_rounded,
-                                                              size: 18,
-                                                              color: Colors
-                                                                  .black87),
-                                                        ],
-                                                      ),
-                                                      const SizedBox(height: 2),
-                                                      Text(
-                                                        address.isEmpty
-                                                            ? "Add Address"
-                                                            : address,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style: TextStyle(
-                                                            color: Colors.black
-                                                                .withOpacity(
-                                                                0.6),
-                                                            fontSize: 13,
-                                                            fontWeight: FontWeight
-                                                                .w500),
-                                                      ),
-                                                    ],
-                                                  );
-                                                },
-                                              );
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (
-                                        _) => const ChangeLanguageScreen(),
-                                  ),
-                                );
-                              },
-                              child: Container(
-                                height: 46,
-                                width: 46,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.06),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
-                                    )
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.translate_rounded,
-                                  color: Colors.black87,
-                                  size: 22,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            StreamBuilder<QuerySnapshot>(
-                              stream: FirebaseFirestore.instance
-                                  .collection('users')
-                                  .doc(FirebaseAuth.instance.currentUser!.uid)
-                                  .collection('notifications')
-                                  .where('isRead', isEqualTo: false)
-                                  .limit(1)
-                                  .snapshots(),
-                              builder: (context, snapshot) {
-                                final hasUnread = (snapshot.data?.docs.length ??
-                                    0) > 0;
-                                return GestureDetector(
-                                  onTap: () {
-                                    Navigator.push(context, MaterialPageRoute(
-                                        builder: (
-                                            _) => const NotificationsScreen()));
-                                  },
-                                  child: Stack(
-                                    clipBehavior: Clip.none,
-                                    children: [
-                                      Container(
-                                        height: 46,
-                                        width: 46,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          shape: BoxShape.circle,
-                                          boxShadow: [
-                                            BoxShadow(
-                                                color: Colors.black.withOpacity(
-                                                    0.06),
-                                                blurRadius: 10,
-                                                offset: const Offset(0, 4))
-                                          ],
-                                        ),
-                                        child: const Icon(
-                                            Icons.notifications_none_rounded,
-                                            color: Colors.black87, size: 24),
-                                      ),
-                                      if (hasUnread)
-                                        Positioned(
-                                          top: 2,
-                                          right: 2,
-                                          child: Container(
-                                            width: 12,
-                                            height: 12,
-                                            decoration: BoxDecoration(
-                                                color: Colors.red,
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                    color: Colors.white,
-                                                    width: 1.5)),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                _buildWashHeroHeader(),
 
                 /// Token Print here
                 const SizedBox(height: AppSpacing.sectionGap),
                 AppSection(
-                  title: "Offers & Promotions",
+                  // title: "Today's Special Offers",
                   child: StreamBuilder<QuerySnapshot>(
                     stream: FirebaseFirestore.instance
                         .collection("banners")
@@ -1027,8 +1112,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         return const SizedBox(height: 160, child: Center(
                             child: CircularProgressIndicator()));
                       }
-                      if (!snapshot.hasData || snapshot.data!.docs.isEmpty)
+                      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                         return const SizedBox();
+                      }
                       final banners = snapshot.data!.docs.map((doc) =>
                       doc.data() as Map<String, dynamic>).toList();
                       return BannerSlider(banners: banners);
@@ -1038,17 +1124,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildUpcomingBookings(),
                 const SizedBox(height: AppSpacing.md),
                 AppSection(
-                  title: "Explore Services",
-                  isLoading: !snapshot.hasData,
-                  isEmpty: !snapshot.hasData || snapshot.data!.data() == null,
+                  title: "Explore Our Services",
+                  isLoading: user != null && !snapshot.hasData,
+                  isEmpty: user != null &&
+                      (!snapshot.hasData || snapshot.data!.data() == null),
                   child: StreamBuilder<List>(
                     stream: FirestoreService().getServices(),
                     builder: (context, snapshot) {
-                      if (!snapshot.hasData)
+                      if (!snapshot.hasData) {
                         return const Center(child: CircularProgressIndicator());
+                      }
                       final services = snapshot.data!;
-                      if (services.isEmpty)
+                      if (services.isEmpty) {
                         return const Text("No services available");
+                      }
 
                       return ListView.separated(
                         padding: EdgeInsets.zero,
@@ -1098,7 +1187,7 @@ class _HomeScreenState extends State<HomeScreen> {
     String imageUrl;
     String title;
     String badgeText;
-    int base_price = price;
+    int basePrice = price;
     Color bgColor;
 
     switch (serviceId) {
@@ -1163,15 +1252,15 @@ class _HomeScreenState extends State<HomeScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.black.withOpacity(0.06)),
+                  border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
                 ),
                 child: Text(
                   badgeText,
                   style: const TextStyle(
                     fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Color(0xFFFF5E00),
                   ),
                 ),
@@ -1188,7 +1277,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   rating.toStringAsFixed(1),
                   style: const TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Colors.black87,
                   ),
                 ),
@@ -1203,7 +1292,7 @@ class _HomeScreenState extends State<HomeScreen> {
             textAlign: isReversed ? TextAlign.right : TextAlign.left,
             style: const TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: Colors.black87,
             ),
           ),
@@ -1232,12 +1321,12 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFF8A00), Color(0xFFFF5E00)],
+                  colors: [Color(0xFFFF5E00), Color(0xFFFF5E00)],
                 ),
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
+                    color: Colors.black.withValues(alpha: 0.08),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -1249,7 +1338,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Text(
                     "Book Now",
                     style: TextStyle(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: Colors.white,
                     ),
                   ),
@@ -1257,7 +1346,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     margin: const EdgeInsets.symmetric(horizontal: 10),
                     height: 14,
                     width: 1,
-                    color: Colors.white.withOpacity(0.4),
+                    color: Colors.white.withValues(alpha: 0.4),
                   ),
                   const Icon(
                     Icons.arrow_forward,
@@ -1290,7 +1379,7 @@ class _HomeScreenState extends State<HomeScreen> {
         border: Border.all(color: const Color(0xFFE5E7EB)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -1309,14 +1398,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   CustomPaint(
                     size: Size.infinite,
                     painter: WavePainter(
-                      color: Colors.white.withOpacity(0.4),
+                      color: Colors.white.withValues(alpha: 0.4),
                       isReversed: isReversed,
                     ),
                   ),
                   CustomPaint(
                     size: Size.infinite,
                     painter: WavePainter(
-                      color: Colors.white.withOpacity(0.7),
+                      color: Colors.white.withValues(alpha: 0.7),
                       isReversed: isReversed,
                     ),
                   ),
@@ -1333,7 +1422,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             image,
             _AnimatedFloatingPriceTag(
-              price: base_price,
+              price: basePrice,
               isReversed: isReversed,
             ),
           ],
@@ -1349,7 +1438,7 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text("Quick Access", style: TextStyle(
-              fontSize: 18, fontWeight: FontWeight.w600, color: Colors.black)),
+              fontSize: 18, fontWeight: FontWeight.w500, color: Colors.black)),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
@@ -1406,7 +1495,7 @@ class _HomeScreenState extends State<HomeScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(26),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.08),
+            BoxShadow(color: Colors.black.withValues(alpha: 0.08),
                 blurRadius: 20,
                 offset: const Offset(0, 10))
           ],
@@ -1467,7 +1556,7 @@ class _HomeScreenState extends State<HomeScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 15,
               offset: const Offset(0, 8))
         ],
@@ -1481,13 +1570,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 40,
                 width: 40,
                 decoration: BoxDecoration(gradient: const LinearGradient(
-                    colors: [Color(0xFFFF8A00), Color(0xFFFF5E00)]),
+                    colors: [Color(0xFFFF5E00), Color(0xFFFF5E00)]),
                     borderRadius: BorderRadius.circular(12)),
                 child: Icon(icon, color: Colors.white, size: 22),
               ),
               const SizedBox(width: 10),
               Expanded(child: Text(title, style: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w600))),
+                  fontSize: 14, fontWeight: FontWeight.w500))),
             ],
           ),
           const SizedBox(height: 10),
@@ -1501,6 +1590,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildUpcomingBookings() {
+    if (user == null) return const SizedBox.shrink();
     final now = DateTime.now();
     final startOfDay = DateTime(now.year, now.month, now.day);
 
@@ -1583,26 +1673,39 @@ class _HomeScreenState extends State<HomeScreen> {
                 final price = data['totalAmount'] ?? 0;
 
                 String iconPath = "assets/images/default.jpg";
-                if (serviceId == "car_wash")
+                if (serviceId == "car_wash") {
                   iconPath = "assets/images/icons/car_wash.png";
-                if (serviceId == "ac_cleaning")
+                }
+                if (serviceId == "ac_cleaning") {
                   iconPath = "assets/images/icons/ac_cleaning.png";
-                if (serviceId == "solar_cleaning")
+                }
+                if (serviceId == "solar_cleaning") {
                   iconPath = "assets/images/icons/roofsolar_cleaning.png";
-                if (serviceId == "pick&drop_laundry")
+                }
+                if (serviceId == "pick&drop_laundry") {
                   iconPath = "assets/images/icons/pick&drop_laundry.png";
-                if (serviceId == "watertank_cleaning")
+                }
+                if (serviceId == "watertank_cleaning") {
                   iconPath = "assets/images/icons/watertank_cleaning.png";
+                }
 
                 Color statusColor = Colors.grey;
                 String statusText = status;
-                if (status == "searching_agent" || status == "at_location")
+                if (status == "searching_agent" || status == "at_location") {
                   statusColor = Colors.green;
-                if (status == "assigned" || status == "on_the_way")
+                }
+                if (status == "assigned" || status == "on_the_way") {
                   statusColor = Colors.blue;
-                if (status == "in_progress") statusColor = Colors.purple;
-                if (status == "payment_pending") statusColor = Colors.teal;
-                if (status == "at_location") statusText = "Ask for OTP";
+                }
+                if (status == "in_progress") {
+                  statusColor = Colors.purple;
+                }
+                if (status == "payment_pending") {
+                  statusColor = Colors.teal;
+                }
+                if (status == "at_location") {
+                  statusText = "Ask for OTP";
+                }
 
                 return SizedBox(
                   width: bookings.length == 1 ? MediaQuery
@@ -1613,7 +1716,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(color: Colors.white,
                         borderRadius: BorderRadius.circular(22),
                         boxShadow: [
-                          BoxShadow(color: Colors.black.withOpacity(0.05),
+                          BoxShadow(color: Colors.black.withValues(alpha: 0.05),
                               blurRadius: 20,
                               offset: const Offset(0, 10))
                         ]),
@@ -1668,7 +1771,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     children: [
                                       Text("₹$price", style: const TextStyle(
                                           fontSize: 15,
-                                          fontWeight: FontWeight.w600)),
+                                          fontWeight: FontWeight.w500)),
                                       const SizedBox(width: 6),
                                       const Text("(Excl. Taxes)",
                                           style: TextStyle(
@@ -1690,14 +1793,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                           horizontal: 14, vertical: 6),
                                       decoration: BoxDecoration(
                                         gradient: const LinearGradient(colors: [
-                                          Color(0xFFFF8A00),
+                                          Color(0xFFFF5E00),
                                           Color(0xFFFF5E00)
                                         ]),
                                         borderRadius: BorderRadius.circular(30),
                                         boxShadow: [
                                           BoxShadow(
-                                              color: Colors.black.withOpacity(
-                                                  0.08),
+                                              color: Colors.black.withValues(
+                                                  alpha: 0.08),
                                               blurRadius: 10,
                                               offset: const Offset(0, 4))
                                         ],
@@ -1710,7 +1813,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                               style: const TextStyle(
                                                   fontSize: 12,
                                                   color: Colors.white,
-                                                  fontWeight: FontWeight.w600)),
+                                                  fontWeight: FontWeight.w500)),
                                           const SizedBox(width: 8),
                                           const Icon(
                                               Icons.arrow_forward_rounded,
@@ -1731,7 +1834,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                                color: statusColor.withOpacity(0.1),
+                                color: statusColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(20)),
                             child: Text(statusText, style: TextStyle(
                                 color: statusColor,
@@ -1752,6 +1855,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildReferEarnCard() {
+    if (user == null) return const SizedBox();
     return StreamBuilder<DocumentSnapshot>(
       stream: FirebaseFirestore.instance
           .collection("users")
@@ -1771,7 +1875,7 @@ class _HomeScreenState extends State<HomeScreen> {
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(30),
                 color: Colors.white,
                 boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.08),
+                  BoxShadow(color: Colors.black.withValues(alpha: 0.08),
                       blurRadius: 25,
                       offset: const Offset(0, 10))
                 ]),
@@ -1799,7 +1903,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 borderRadius: BorderRadius.circular(20),
                                 boxShadow: [
                                   BoxShadow(
-                                      color: Colors.black.withOpacity(0.04),
+                                      color: Colors.black.withValues(alpha: 0.04),
                                       blurRadius: 20,
                                       offset: const Offset(0, 10))
                                 ]),
@@ -1819,16 +1923,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     Text("YOUR REFERRAL CODE", style: TextStyle(
                                         fontSize: 10,
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w500,
                                         letterSpacing: 1.2,
                                         color: Colors.grey.shade500)),
                                     const SizedBox(height: 6),
                                     Text(referralCode,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 22,
-                                            fontWeight: FontWeight.w900,
+                                            fontWeight: FontWeight.w700,
                                             letterSpacing: 1.5,
-                                            color: Color(0xFFFF8A00))),
+                                            color: Color(0xFFFF5E00))),
                                   ],
                                 ),
                               ),
@@ -1841,13 +1945,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(colors: [
-                                  Color(0xFFFF8A00),
+                                  Color(0xFFFF5E00),
                                   Color(0xFFFF5E00)
                                 ]),
                                 borderRadius: BorderRadius.circular(30),
                                 boxShadow: [
                                   BoxShadow(
-                                      color: Colors.black.withOpacity(0.08),
+                                      color: Colors.black.withValues(alpha: 0.08),
                                       blurRadius: 10,
                                       offset: const Offset(0, 4))
                                 ],
@@ -1868,7 +1972,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   style: TextStyle(
                                     fontSize: 16,
                                     color: Colors.white,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     letterSpacing: 0.2,
                                   ),
                                 ),
@@ -1892,6 +1996,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
+
 
 String _formatDate(Timestamp? timestamp) {
   if (timestamp == null) return "";
@@ -1960,7 +2065,7 @@ class _AddressActionTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: accentColor.withOpacity(0.55), width: 1),
+            border: Border.all(color: accentColor.withValues(alpha: 0.55), width: 1),
           ),
           child: Row(
             children: [
@@ -1971,7 +2076,7 @@ class _AddressActionTile extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: accentColor,
                   ),
                 ),
@@ -2041,7 +2146,7 @@ class _ModernAddressCard extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? accentColor.withOpacity(0.55) : const Color(
+              color: isSelected ? accentColor.withValues(alpha: 0.55) : const Color(
                   0xFFDADADA),
               width: isSelected ? 1.3 : 1,
             ),
@@ -2103,7 +2208,7 @@ class _ModernAddressCard extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 9.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: Color(0xFF777777),
                             ),
                           );
@@ -2124,7 +2229,7 @@ class _ModernAddressCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Color(0xFF303030),
                       ),
                     ),
@@ -2156,7 +2261,7 @@ class _ModernAddressCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: Color(0xFF353535),
                               ),
                             ),
@@ -2270,12 +2375,12 @@ class _AnimatedFloatingPriceTagState extends State<_AnimatedFloatingPriceTag>
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: const Color(0xFFFF5E00).withOpacity(0.45),
+                    color: const Color(0xFFFF5E00).withValues(alpha: 0.45),
                     width: 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFFF5E00).withOpacity(0.18),
+                      color: const Color(0xFFFF5E00).withValues(alpha: 0.18),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -2288,7 +2393,7 @@ class _AnimatedFloatingPriceTagState extends State<_AnimatedFloatingPriceTag>
                       "Starts At",
                       style: TextStyle(
                         fontSize: 9,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Colors.black54,
                         height: 1.0,
                       ),
@@ -2298,7 +2403,7 @@ class _AnimatedFloatingPriceTagState extends State<_AnimatedFloatingPriceTag>
                       "₹${widget.price}",
                       style: const TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFFFF5E00),
                         height: 1.1,
                       ),
@@ -2320,9 +2425,9 @@ class _AnimatedFloatingPriceTagState extends State<_AnimatedFloatingPriceTag>
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  Colors.white.withOpacity(0.0),
-                                  Colors.white.withOpacity(0.65),
-                                  Colors.white.withOpacity(0.0),
+                                  Colors.white.withValues(alpha: 0.0),
+                                  Colors.white.withValues(alpha: 0.65),
+                                  Colors.white.withValues(alpha: 0.0),
                                 ],
                               ),
                             ),

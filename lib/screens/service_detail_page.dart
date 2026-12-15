@@ -439,7 +439,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                                 "MAKE IT EXTRA SPECIAL",
                                 style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   letterSpacing: 0.7,
                                   color: kPrimaryOrange,
                                 ),
@@ -449,7 +449,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                                 "Recommended add-ons",
                                 style: TextStyle(
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: kHeadingText,
                                 ),
                               ),
@@ -528,7 +528,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                               : "Continue (${selectedAddons.length} selected)",
                           style: const TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: Colors.white,
                           ),
                         ),
@@ -672,7 +672,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 30,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                                 height: 1.2,
                               ),
@@ -768,7 +768,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                           "About this service",
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: kHeadingText,
                             letterSpacing: -0.2,
                           ),
@@ -922,7 +922,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                             "₹${discountedPrice.toStringAsFixed(0)}",
                             style: const TextStyle(
                               fontSize: 20,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: kHeadingText,
                             ),
                           ),
@@ -1081,7 +1081,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: kHeadingText,
                   height: 1.2,
                 ),
@@ -1117,7 +1117,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 18,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: kHeadingText,
                             letterSpacing: -0.4,
                           ),
@@ -1180,7 +1180,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -1195,7 +1195,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
             _quantityIconButton(Icons.add, onIncrement),
@@ -1370,7 +1370,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                               (data["name"] ?? "Add-on").toString(),
                               style: const TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: kHeadingText,
                               ),
                             ),
@@ -1409,7 +1409,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: kPrimaryOrange,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ),
@@ -1433,7 +1433,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                               "₹${price.toStringAsFixed(2)}",
                               style: const TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: kHeadingText,
                                 letterSpacing: -0.4,
                               ),
@@ -1465,7 +1465,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                 "What's Included",
                 style: TextStyle(
                   fontSize: 16.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: kHeadingText,
                   letterSpacing: -0.2,
                 ),
@@ -1490,7 +1490,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                       durationText,
                       style: const TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: kHeadingText,
                       ),
                     ),
@@ -1520,7 +1520,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
           title,
           style: const TextStyle(
             fontSize: 16.5,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: kHeadingText,
             letterSpacing: -0.2,
           ),
@@ -1582,7 +1582,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                             text: "₹${getFinalPrice().toStringAsFixed(0)}",
                             style: const TextStyle(
                               fontSize: 19,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: kHeadingText,
                             ),
                           ),
@@ -1643,7 +1643,7 @@ class _ServiceDetailPageState extends State<ServiceDetailPage> {
                     style: TextStyle(
                       fontSize: 14.5,
                       color: Colors.white,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),

@@ -61,23 +61,33 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
 
   Future<void> loadReferralStats() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
+
     if (uid == null) return;
 
-    FirebaseFirestore.instance
-        .collection("users")
-        .doc(uid)
-        .snapshots()
-        .listen((doc) {
-      if (!doc.exists) return;
-      final data = doc.data()!;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection("users")
+          .doc(uid)
+          .get();
 
-      if (mounted) {
-        setState(() {
-          totalReferrals = data["referralCount"] ?? 0;
-          totalEarned = data["walletBalance"] ?? 0;
-        });
-      }
-    });
+      if (!doc.exists || !mounted) return;
+
+      final data = doc.data() ?? {};
+
+      final referrals =
+          (data["referralCount"] as num?)?.toInt() ?? 0;
+
+      final earnings =
+          (data["walletBalance"] as num?)?.toInt() ?? 0;
+
+      setState(() {
+        totalReferrals = referrals;
+        totalEarned = earnings;
+      });
+    } catch (e, stackTrace) {
+      debugPrint("Referral stats error: $e");
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   void _handleCopy() {
@@ -94,7 +104,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
             SizedBox(width: 10),
             Text(
               "Referral code copied to clipboard!",
-              style: TextStyle(fontWeight: FontWeight.w600),
+              style: TextStyle(fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -284,7 +294,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 10,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: 0.6,
                             ),
                           ),
@@ -297,7 +307,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 28,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: -0.6,
                         height: 1.12,
                       ),
@@ -364,7 +374,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                   "DOUBLE REWARD BONUS ACTIVE",
                   style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: _primaryOrange.withOpacity(0.95),
                     letterSpacing: 0.7,
                   ),
@@ -448,7 +458,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                               "YOUR INVITE CODE",
                               style: TextStyle(
                                 fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: _textSecondary,
                                 letterSpacing: 1.1,
                               ),
@@ -458,9 +468,9 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                               widget.referralCode,
                               style: const TextStyle(
                                 fontSize: 22,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: 2.2,
-                                color: _textPrimary,
+                                color: _primaryOrange,
                               ),
                             ),
                           ],
@@ -491,7 +501,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                               isCopied ? "COPIED" : "COPY",
                               style: const TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w500,
                                 color: Colors.white,
                                 letterSpacing: 0.5,
                               ),
@@ -585,7 +595,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                 value,
                 style: TextStyle(
                   fontSize: 20,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w500,
                   color: valueColor,
                   letterSpacing: -0.4,
                 ),
@@ -645,7 +655,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                     Text(
                       "Super Referrer Milestone",
                       style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         fontSize: 15,
                         color: _textPrimary,
                       ),
@@ -672,7 +682,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                 child: Text(
                   "$totalReferrals/$referralGoal",
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     fontSize: 12,
                     color: isUnlocked
                         ? const Color(0xFF16A34A)
@@ -722,7 +732,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                           "${index + 1}",
                           style: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: _textSecondary,
                           ),
                         ),
@@ -764,7 +774,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
               style: const TextStyle(
                 color: _textPrimary,
                 fontSize: 12.5,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -794,7 +804,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
             "How It Works",
             style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
               color: _textPrimary,
             ),
           ),
@@ -867,7 +877,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     fontSize: 14,
                     color: _textPrimary,
                   ),
@@ -899,6 +909,35 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
           .orderBy("createdAt", descending: true)
           .snapshots(),
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          debugPrint("Referral history error: ${snapshot.error}");
+
+          return Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Center(
+              child: Text(
+                "Unable to load referral history. Please try again.",
+                style: TextStyle(
+                  color: _textSecondary,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(
+              color: _primaryOrange,
+            ),
+          );
+        }
+
         final docs = snapshot.data?.docs ?? [];
 
         return Container(
@@ -923,7 +962,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       "Your Referrals",
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         color: _textPrimary,
                       ),
                     ),
@@ -940,7 +979,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                         style: const TextStyle(
                           color: _primaryOrange,
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -960,7 +999,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       const Text(
                         "No referrals yet",
                         style: TextStyle(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           fontSize: 14,
                           color: _textPrimary,
                         ),
@@ -989,11 +1028,12 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       ),
                   itemBuilder: (context, index) {
                     final data = docs[index].data() as Map<String, dynamic>;
-                    final name = data["userName"] ?? "New User";
-                    final photo = data["userPhoto"];
-                    final amount = data["amount"] ?? 50;
-                    final createdAt =
-                    (data["createdAt"] as Timestamp?)?.toDate();
+                    final name = data["userName"]?.toString() ?? "New User";
+                    final photo = data["userPhoto"]?.toString();
+                    final amount = (data["amount"] as num?)?.toInt() ?? 50;
+                    final createdAt = data["createdAt"] is Timestamp
+                        ? (data["createdAt"] as Timestamp).toDate()
+                        : null;
                     final joined =
                     createdAt == null ? "Recently" : timeago.format(createdAt);
 
@@ -1020,7 +1060,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                                   : "U",
                               style: const TextStyle(
                                 color: _primaryOrange,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w500,
                               ),
                             )
                                 : null,
@@ -1036,7 +1076,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 14.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: _textPrimary,
                                   ),
                                 ),
@@ -1062,7 +1102,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                               "+₹$amount",
                               style: const TextStyle(
                                 color: Color(0xFF16A34A),
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w500,
                                 fontSize: 13,
                               ),
                             ),
@@ -1115,7 +1155,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     ),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(30),
                     boxShadow: [
                       BoxShadow(
                         color: _primaryOrange.withOpacity(0.32),
@@ -1133,7 +1173,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                       style: TextStyle(
                         fontSize: 15.5,
                         color: Colors.white,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 0.2,
                       ),
                     ),

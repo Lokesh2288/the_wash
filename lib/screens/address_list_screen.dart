@@ -17,7 +17,7 @@ class AddressListScreen extends StatefulWidget {
 
 class _AddressListScreenState extends State<AddressListScreen> {
   static const Color _accentColor = Color(0xFFFF5E00);
-  static const Color _accentLightColor = Color(0xFFFF8A00);
+  static const Color _accentLightColor = Color(0xFFFF5E00);
 
   String? selectedAddressId;
   final user = FirebaseAuth.instance.currentUser!;
@@ -73,7 +73,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
               : "Saved addresses",
           style: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: Color(0xFF1F2937),
             letterSpacing: -0.3,
           ),
@@ -101,7 +101,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
           "Add New",
           style: TextStyle(
             color: Colors.white,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
           ),
         ),
       )
@@ -205,7 +205,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
                 "No saved addresses",
                 style: TextStyle(
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: Color(0xFF1F2937),
                 ),
               ),
@@ -336,7 +336,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: highlighted
                                       ? _accentColor
                                       : Colors.grey.shade700,
@@ -363,7 +363,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: Color(0xFF1F2937),
                                   ),
                                 ),
@@ -388,7 +388,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
                               label,
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: _accentColor,
                               ),
                             ),
@@ -420,7 +420,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
                                   phone,
                                   style: const TextStyle(
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     color: Color(0xFF1F2937),
                                   ),
                                 ),
@@ -504,7 +504,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
               style: TextStyle(
                 color: color,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -572,7 +572,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
               "Your service will be provided to this Address",
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: canConfirm ? Colors.white : Colors.grey.shade500,
               ),
             ),
@@ -600,7 +600,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
             ),
             title: const Text(
               "Delete Address?",
-              style: TextStyle(fontWeight: FontWeight.w700),
+              style: TextStyle(fontWeight: FontWeight.w500),
             ),
             content: const Text(
               "This will remove the address from your saved list.",
@@ -618,7 +618,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
                 child: const Text(
                   "Delete",
                   style: TextStyle(
-                      color: Colors.red, fontWeight: FontWeight.w600),
+                      color: Colors.red, fontWeight: FontWeight.w500),
                 ),
               ),
             ],

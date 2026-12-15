@@ -42,7 +42,7 @@ class StatusTimelineCard extends StatelessWidget {
                 Text(
                   "Ticket Progress",
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Colors.black87,
                     fontSize: 18,
                   ),
@@ -117,7 +117,7 @@ class StatusTimelineCard extends StatelessWidget {
                               ? "Ticket Closed"
                               : "Working on your request",
                           style: TextStyle(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             fontSize: 13,
                             // Deep sky blue heading for strong readability
                             color: isClosed
@@ -163,7 +163,7 @@ class StatusTimelineCard extends StatelessWidget {
       "$step",
       style: TextStyle(
         fontSize: 11,
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w500,
         color: Colors.grey.shade600,
       ),
     );
@@ -179,7 +179,7 @@ class StatusTimelineCard extends StatelessWidget {
         "•",
         style: TextStyle(
           fontSize: 18,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w500,
           color: Colors.white,
         ),
       );
@@ -211,7 +211,7 @@ class StatusTimelineCard extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 11,
-            fontWeight: isActive || isCompleted ? FontWeight.w700 : FontWeight
+            fontWeight: isActive || isCompleted ? FontWeight.w500 : FontWeight
                 .w500,
             color: textColor,
           ),
@@ -246,7 +246,7 @@ class StatusTimelineCard extends StatelessWidget {
         formattedStatus.toUpperCase(),
         style: const TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w500,
           color: Color(0xFF2E7D32),
           letterSpacing: 0.5,
         ),

@@ -66,7 +66,7 @@ class ModernNudeCard extends StatelessWidget {
                     style: const TextStyle(
                       color: textPrimary,
                       fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: -0.3,
                     ),
                   ),
@@ -120,7 +120,7 @@ class ModernNudeCard extends StatelessWidget {
                           ? darkGreen
                           : Colors.red,
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),

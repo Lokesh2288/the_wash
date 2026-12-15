@@ -6,6 +6,16 @@ import 'package:the_wash/screens/map_address_picker.dart';
 class UnsupportedLocationScreen extends StatefulWidget {
   final Future<void> Function() onRetry;
 
+  /// Returns true if a saved default address exists.
+  final Future<bool> Function()? onCheckSavedLocation;
+
+  /// Called when the user selects a location from the map.
+  final Future<void> Function(
+      double latitude,
+      double longitude,
+      String address,
+      )? onLocationSelected;
+
   final void Function(Object error, StackTrace stackTrace)? onRetryError;
 
   final String? currentAreaLabel;
@@ -13,6 +23,8 @@ class UnsupportedLocationScreen extends StatefulWidget {
   const UnsupportedLocationScreen({
     super.key,
     required this.onRetry,
+    this.onCheckSavedLocation,
+    this.onLocationSelected,
     this.onRetryError,
     this.currentAreaLabel,
   });
@@ -24,19 +36,26 @@ class UnsupportedLocationScreen extends StatefulWidget {
 
 class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
     with WidgetsBindingObserver {
-
-  static const Color _orange = Color(0xFFFF8A00);
-  static const Color _orangeSoft = Color(0xFFFFF4E8);
-  static const Color _dark = Color(0xFF1C1C1C);
-  static const Color _grey = Color(0xFF696969);
-  static const Color _border = Color(0xFFE8E8E8);
-  static const Color _background = Color(0xFFF7F7F7);
+  static const Color _darkOrange = Color(0xFFFF5E00);
+  static const Color _orangeTint = Color(0xFFFFF2EA);
+  static const Color _actionGrey = Color(0xFF424242);
+  static const Color _textPrimary = Color(0xFF1A1A1A);
+  static const Color _textSecondary = Color(0xFF5A5A5A);
+  static const Color _pageBg = Color(0xFFF4F5F7);
+  static const Color _cardBg = Colors.white;
+  static const Color _divider = Color(0xFFECEEF2);
 
   bool _isLoading = false;
   bool _isChecking = true;
+
+  bool _hasSavedDefaultLocation = false;
+
   bool _isLocationDisabled = false;
   bool _isPermissionDenied = false;
   bool _isPermissionPermanentlyDenied = false;
+
+  bool _awaitingSettingsReturn = false;
+  bool _hasHandledSettingsReturn = false;
 
   @override
   void initState() {
@@ -44,7 +63,7 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
 
     WidgetsBinding.instance.addObserver(this);
 
-    _checkLocationStatus();
+    _initializeLocationFlow();
   }
 
   @override
@@ -53,19 +72,27 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
     super.dispose();
   }
 
-  // Detect when user returns from device settings.
+  // --------------------------------------------------
+  // APP LIFECYCLE
+  // --------------------------------------------------
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _checkLocationStatus();
+    if (state == AppLifecycleState.resumed &&
+        _awaitingSettingsReturn &&
+        !_hasHandledSettingsReturn) {
+      _awaitingSettingsReturn = false;
+      _hasHandledSettingsReturn = true;
+
+      _onReturnedFromSettings();
     }
   }
 
   // --------------------------------------------------
-  // LOCATION STATUS
+  // STEP 1: INITIAL LOCATION CHECK
   // --------------------------------------------------
 
-  Future<void> _checkLocationStatus() async {
+  Future<void> _initializeLocationFlow() async {
     if (!mounted) return;
 
     setState(() {
@@ -73,40 +100,42 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
     });
 
     try {
-      final serviceEnabled =
-      await Geolocator.isLocationServiceEnabled();
+      bool hasSaved = false;
 
-      if (!mounted) return;
-
-      if (!serviceEnabled) {
-        setState(() {
-          _isLocationDisabled = true;
-          _isPermissionDenied = false;
-          _isPermissionPermanentlyDenied = false;
-          _isChecking = false;
-        });
-
-        return;
+      // First check saved default address.
+      if (widget.onCheckSavedLocation != null) {
+        hasSaved = await widget.onCheckSavedLocation!();
       }
-
-      final permission = await Geolocator.checkPermission();
 
       if (!mounted) return;
 
       setState(() {
-        _isLocationDisabled = false;
-
-        _isPermissionDenied =
-            permission == LocationPermission.denied;
-
-        _isPermissionPermanentlyDenied =
-            permission == LocationPermission.deniedForever;
-
-        _isChecking = false;
+        _hasSavedDefaultLocation = hasSaved;
       });
+
+      await _refreshDeviceLocationFlags();
+
+      if (!mounted) return;
+
+      // If a saved address exists, let the parent validate it.
+      // This does not require GPS permission.
+      if (_hasSavedDefaultLocation) {
+        await _runLocationCheck();
+        return;
+      }
+
+      // No saved address: check GPS automatically if access
+      // is already available.
+      final accessReady = !_isLocationDisabled &&
+          !_isPermissionDenied &&
+          !_isPermissionPermanentlyDenied;
+
+      if (accessReady) {
+        await _runLocationCheck();
+      }
     } catch (error, stackTrace) {
       widget.onRetryError?.call(error, stackTrace);
-
+    } finally {
       if (mounted) {
         setState(() {
           _isChecking = false;
@@ -116,7 +145,119 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
   }
 
   // --------------------------------------------------
-  // REQUEST LOCATION PERMISSION
+  // DEVICE LOCATION STATUS
+  // --------------------------------------------------
+
+  Future<void> _refreshDeviceLocationFlags() async {
+    final serviceEnabled =
+    await Geolocator.isLocationServiceEnabled();
+
+    if (!mounted) return;
+
+    if (!serviceEnabled) {
+      setState(() {
+        _isLocationDisabled = true;
+        _isPermissionDenied = false;
+        _isPermissionPermanentlyDenied = false;
+      });
+
+      return;
+    }
+
+    final permission = await Geolocator.checkPermission();
+
+    if (!mounted) return;
+
+    setState(() {
+      _isLocationDisabled = false;
+
+      _isPermissionDenied =
+          permission == LocationPermission.denied;
+
+      _isPermissionPermanentlyDenied =
+          permission == LocationPermission.deniedForever;
+    });
+  }
+
+  // --------------------------------------------------
+  // RUN PARENT LOCATION VALIDATION
+  // --------------------------------------------------
+
+  Future<void> _runLocationCheck() async {
+    if (_isLoading || !mounted) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await widget.onRetry();
+    } catch (error, stackTrace) {
+      widget.onRetryError?.call(error, stackTrace);
+
+      if (mounted) {
+        _showMessage(
+          "Unable to check your location. Please try again.",
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  // --------------------------------------------------
+  // RECHECK SAVED ADDRESS AND DEVICE STATUS
+  // --------------------------------------------------
+
+  Future<void> _recheckStatusOnly() async {
+    if (_isLoading || _isChecking) return;
+
+    setState(() {
+      _isChecking = true;
+    });
+
+    try {
+      if (widget.onCheckSavedLocation != null) {
+        _hasSavedDefaultLocation =
+        await widget.onCheckSavedLocation!();
+      }
+
+      await _refreshDeviceLocationFlags();
+    } catch (error, stackTrace) {
+      widget.onRetryError?.call(error, stackTrace);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isChecking = false;
+        });
+      }
+    }
+  }
+
+  // --------------------------------------------------
+  // RETURN FROM SETTINGS
+  // --------------------------------------------------
+
+  Future<void> _onReturnedFromSettings() async {
+    await _recheckStatusOnly();
+
+    if (!mounted) return;
+
+    final accessReady = !_isLocationDisabled &&
+        !_isPermissionDenied &&
+        !_isPermissionPermanentlyDenied;
+
+    if (accessReady) {
+      await _runLocationCheck();
+    }
+  }
+
+  // --------------------------------------------------
+  // LOCATION PERMISSION
   // --------------------------------------------------
 
   Future<bool> _requestLocationPermission() async {
@@ -136,7 +277,7 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
       });
 
       _showMessage(
-        "Location permission is required to detect your current location.",
+        "Location permission is required to check your current location.",
       );
 
       return false;
@@ -160,15 +301,20 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
   }
 
   // --------------------------------------------------
-  // ENABLE LOCATION SERVICES
+  // OPEN LOCATION SETTINGS
   // --------------------------------------------------
 
-  Future<void> _enableLocationServices() async {
+  Future<void> _openLocationSettingsOnce() async {
     if (_isLoading) return;
+
+    _awaitingSettingsReturn = true;
+    _hasHandledSettingsReturn = false;
 
     try {
       await Geolocator.openLocationSettings();
     } catch (error, stackTrace) {
+      _awaitingSettingsReturn = false;
+
       widget.onRetryError?.call(error, stackTrace);
 
       _showMessage(
@@ -181,65 +327,69 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
   // OPEN APP SETTINGS
   // --------------------------------------------------
 
-  Future<void> _openAppSettings() async {
+  Future<void> _openAppSettingsOnce() async {
+    if (_isLoading) return;
+
+    _awaitingSettingsReturn = true;
+    _hasHandledSettingsReturn = false;
+
     try {
       await Geolocator.openAppSettings();
     } catch (error, stackTrace) {
+      _awaitingSettingsReturn = false;
+
       widget.onRetryError?.call(error, stackTrace);
 
-      _showMessage(
-        "Unable to open app settings.",
-      );
+      _showMessage("Unable to open app settings.");
     }
   }
 
   // --------------------------------------------------
-  // CURRENT LOCATION RETRY
+  // CHECK CURRENT DEVICE LOCATION
   // --------------------------------------------------
 
-  Future<void> _handleRetry() async {
-    if (_isLoading) return;
+  Future<void> _checkCurrentLocationOnce() async {
+    if (_isLoading || _isChecking) return;
 
     setState(() {
       _isLoading = true;
     });
 
     try {
-      // First check GPS.
       final serviceEnabled =
       await Geolocator.isLocationServiceEnabled();
 
+      if (!mounted) return;
+
       if (!serviceEnabled) {
-        if (mounted) {
-          setState(() {
-            _isLocationDisabled = true;
-          });
-        }
+        setState(() {
+          _isLocationDisabled = true;
+        });
 
-        await _enableLocationServices();
-
+        await _openLocationSettingsOnce();
         return;
       }
 
-      // Then check permission.
-      final permissionGranted =
-      await _requestLocationPermission();
+      final granted = await _requestLocationPermission();
 
-      if (!permissionGranted) {
+      if (!granted) {
         if (_isPermissionPermanentlyDenied) {
-          await _openAppSettings();
+          await _openAppSettingsOnce();
         }
 
         return;
       }
 
-      // Location access is available.
+      setState(() {
+        _isLocationDisabled = false;
+      });
+
       await widget.onRetry();
     } catch (error, stackTrace) {
       widget.onRetryError?.call(error, stackTrace);
 
       _showMessage(
-        "Couldn't refresh your location. Please try again.",
+        "Couldn't check your current location. Please try again.",
       );
     } finally {
       if (mounted) {
@@ -247,17 +397,17 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
           _isLoading = false;
         });
 
-        await _checkLocationStatus();
+        await _refreshDeviceLocationFlags();
       }
     }
   }
 
   // --------------------------------------------------
-  // MANUAL LOCATION SELECTION
+  // SELECT LOCATION FROM MAP
   // --------------------------------------------------
 
   Future<void> _openMapPicker() async {
-    if (_isLoading) return;
+    if (_isLoading || _isChecking) return;
 
     final result = await Navigator.push<dynamic>(
       context,
@@ -266,26 +416,67 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
       ),
     );
 
-    if (result != null && mounted) {
-      await _handleManualLocationSelection();
-    }
-  }
+    if (!mounted || result == null) return;
 
-  Future<void> _handleManualLocationSelection() async {
-    if (_isLoading) return;
+    if (result is! Map) {
+      _showMessage(
+        "Invalid location selected. Please try again.",
+      );
+      return;
+    }
+
+    final latitude =
+    (result['lat'] as num?)?.toDouble();
+
+    final longitude =
+    (result['lng'] as num?)?.toDouble();
+
+    final address =
+    (result['address'] ?? '').toString();
+
+    if (latitude == null || longitude == null) {
+      _showMessage(
+        "Unable to get selected location coordinates.",
+      );
+      return;
+    }
+
+    if (latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180) {
+      _showMessage(
+        "Invalid location coordinates. Please select again.",
+      );
+      return;
+    }
+
+    if (widget.onLocationSelected == null) {
+      _showMessage(
+        "Unable to process the selected location.",
+      );
+      return;
+    }
 
     setState(() {
       _isLoading = true;
     });
 
     try {
-      await widget.onRetry();
+      // Pass actual selected map coordinates to parent.
+      await widget.onLocationSelected!(
+        latitude,
+        longitude,
+        address,
+      );
     } catch (error, stackTrace) {
       widget.onRetryError?.call(error, stackTrace);
 
-      _showMessage(
-        "Unable to update selected location.",
-      );
+      if (mounted) {
+        _showMessage(
+          "Unable to update selected location.",
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -296,7 +487,7 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
   }
 
   // --------------------------------------------------
-  // MESSAGE
+  // SNACKBAR
   // --------------------------------------------------
 
   void _showMessage(String message) {
@@ -311,85 +502,98 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
   }
 
   // --------------------------------------------------
-  // DYNAMIC CONTENT
+  // DYNAMIC COPY & ILLUSTRATION
   // --------------------------------------------------
 
-  String get _title {
+  bool get _needsLocationAccess =>
+      _isLocationDisabled ||
+          _isPermissionDenied ||
+          _isPermissionPermanentlyDenied;
+
+  bool get _shouldAskCurrentLocation =>
+      !_hasSavedDefaultLocation && _needsLocationAccess;
+
+  String get _illustrationAsset {
+    if (_shouldAskCurrentLocation) {
+      return 'assets/images/enable_location_service.png';
+    }
+
+    return 'assets/images/service_not_available.png';
+  }
+
+  String get _headline {
     if (_isChecking) {
-      return "Checking location...";
+      return "Checking saved location";
     }
 
-    if (_isLocationDisabled) {
-      return "Enable Location Services";
+    if (_shouldAskCurrentLocation) {
+      return _isLocationDisabled
+          ? "No saved location found"
+          : "Check your current location";
     }
 
-    if (_isPermissionPermanentlyDenied) {
-      return "Location Permission Required";
-    }
-
-    if (_isPermissionDenied) {
-      return "Allow Location Access";
-    }
-
-    return "We don't deliver here yet";
+    return "Service unavailable here";
   }
 
-  String get _description {
+  String get _subtitle {
     if (_isChecking) {
-      return "Please wait while we check your device location.";
+      return "Checking if you have a saved default address...";
     }
 
-    if (_isLocationDisabled) {
-      return "Your device location is turned off. Please enable GPS to discover nearby services and check availability.";
+    if (_shouldAskCurrentLocation) {
+      if (_isLocationDisabled) {
+        return "No saved default location was found. Turn on location services to check your current location.";
+      }
+
+      if (_isPermissionPermanentlyDenied) {
+        return "No saved default location was found. Enable location permission in App Settings to check your current location.";
+      }
+
+      return "No saved default location was found. Allow location access to check your current location.";
     }
 
-    if (_isPermissionPermanentlyDenied) {
-      return "Location permission is permanently denied. Please allow location access from your device app settings.";
+    if (_hasSavedDefaultLocation) {
+      return "Your saved default location isn't in our service zone yet. Select another location to continue.";
     }
 
-    if (_isPermissionDenied) {
-      return "The Wash needs your location permission to find nearby services and check availability.";
-    }
-
-    return "Looks like this location is outside our current service area. Try another address or select your location on the map.";
+    return "This location isn't supported yet. Select another location on the map to continue.";
   }
 
-  IconData get _locationIcon {
-    if (_isLocationDisabled) {
-      return Icons.location_disabled_rounded;
+  IconData get _statusIcon {
+    if (_shouldAskCurrentLocation) {
+      return _isLocationDisabled
+          ? Icons.location_disabled_rounded
+          : Icons.my_location_rounded;
     }
 
-    if (_isPermissionDenied ||
-        _isPermissionPermanentlyDenied) {
-      return Icons.location_off_rounded;
-    }
-
-    return Icons.location_searching_rounded;
+    return Icons.fmd_bad_outlined;
   }
 
-  String get _primaryButtonText {
-    if (_isLocationDisabled) {
-      return "Enable Location Services";
+  String get _primaryCtaLabel {
+    if (_shouldAskCurrentLocation) {
+      if (_isLocationDisabled) {
+        return "Enable Location & Check";
+      }
+
+      if (_isPermissionPermanentlyDenied) {
+        return "Open App Settings";
+      }
+
+      return "Check Current Location";
     }
 
-    if (_isPermissionPermanentlyDenied) {
-      return "Open App Settings";
-    }
-
-    if (_isPermissionDenied) {
-      return "Allow Location Access";
-    }
-
-    return "Change Location";
+    return "Select Another Location";
   }
 
-  Future<void> _handlePrimaryAction() async {
-    if (_isLocationDisabled) {
-      await _enableLocationServices();
-    } else if (_isPermissionPermanentlyDenied) {
-      await _openAppSettings();
-    } else if (_isPermissionDenied) {
-      await _handleRetry();
+  Future<void> _handlePrimaryCta() async {
+    if (_shouldAskCurrentLocation) {
+      if (_isLocationDisabled) {
+        await _openLocationSettingsOnce();
+      } else if (_isPermissionPermanentlyDenied) {
+        await _openAppSettingsOnce();
+      } else {
+        await _checkCurrentLocationOnce();
+      }
     } else {
       await _openMapPicker();
     }
@@ -401,269 +605,316 @@ class _UnsupportedLocationScreenState extends State<UnsupportedLocationScreen>
 
   @override
   Widget build(BuildContext context) {
-    final needsLocationAccess =
-        _isLocationDisabled ||
-            _isPermissionDenied ||
-            _isPermissionPermanentlyDenied;
+    final hasArea =
+        widget.currentAreaLabel
+            ?.trim()
+            .isNotEmpty == true;
+
+    final locationTag = hasArea
+        ? widget.currentAreaLabel!.trim()
+        : (_hasSavedDefaultLocation
+        ? "Saved default location"
+        : "No saved default location");
 
     return Scaffold(
-      backgroundColor: Colors.white,
-
+      backgroundColor: _pageBg,
+      appBar: AppBar(
+        backgroundColor: _cardBg,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: const Text(
+          "Select Location",
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w500,
+            color: _textPrimary,
+          ),
+        ),
+      ),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-
-          child: Column(
-            children: [
-
-              // LOCATION STATUS
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
-                ),
-
-                decoration: BoxDecoration(
-                  color: _background,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: _border),
-                ),
-
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-
-                    Icon(
-                      _locationIcon,
-                      size: 16,
-                      color: _orange,
+                    // MAIN STATUS CARD
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: _cardBg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _divider),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                height: 44,
+                                width: 44,
+                                decoration: BoxDecoration(
+                                  color: _orangeTint,
+                                  borderRadius:
+                                  BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  _statusIcon,
+                                  size: 22,
+                                  color: _darkOrange,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _headline,
+                                      style: const TextStyle(
+                                        fontSize: 16.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: _textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _subtitle,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        height: 1.45,
+                                        color: _textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          const Divider(
+                            height: 1,
+                            color: _divider,
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.bookmark_border_rounded,
+                                size: 17,
+                                color: _actionGrey,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  locationTag,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: _actionGrey,
+                                  ),
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed:
+                                (_isLoading || _isChecking)
+                                    ? null
+                                    : _recheckStatusOnly,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: _darkOrange,
+                                  padding:
+                                  const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                  MaterialTapTargetSize
+                                      .shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                    BorderRadius.circular(30),
+                                  ),
+                                ),
+                                icon: _isChecking
+                                    ? const SizedBox(
+                                  height: 14,
+                                  width: 14,
+                                  child:
+                                  CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: _darkOrange,
+                                  ),
+                                )
+                                    : const Icon(
+                                  Icons.refresh_rounded,
+                                  size: 16,
+                                  color: _darkOrange,
+                                ),
+                                label: const Text(
+                                  "Recheck",
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: _darkOrange,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
 
-                    const SizedBox(width: 7),
+                    const SizedBox(height: 20),
 
-                    Flexible(
-                      child: Text(
-                        needsLocationAccess
-                            ? "Location access required"
-                            : (widget.currentAreaLabel
-                            ?.trim()
-                            .isNotEmpty == true
-                            ? widget.currentAreaLabel!
-                            : "Location not in service zone"),
-
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: _dark,
+                    // ALTERNATIVE OPTION CARD
+                    Material(
+                      color: _cardBg,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        onTap: (_isLoading || _isChecking)
+                            ? null
+                            : (_shouldAskCurrentLocation
+                            ? _openMapPicker
+                            : _checkCurrentLocationOnce),
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius:
+                            BorderRadius.circular(14),
+                            border: Border.all(color: _divider),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                _shouldAskCurrentLocation
+                                    ? Icons.map_outlined
+                                    : Icons.my_location_rounded,
+                                size: 20,
+                                color: _darkOrange,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _shouldAskCurrentLocation
+                                          ? "Choose Another Location on Map"
+                                          : "Check Current Location Instead",
+                                      style: const TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: _textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _shouldAskCurrentLocation
+                                          ? "Pick an address manually"
+                                          : "Detect your current GPS location",
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        color: _textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: _actionGrey,
+                              ),
+                            ],
+                          ),
                         ),
+                      ),
+                    ),
+                    // CENTRAL LOCATION ILLUSTRATION
+                    const SizedBox(height: 20),
+
+                    Center(
+                      child: Image.asset(
+                        _illustrationAsset,
+                        height: 170,
+                        width: 190,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context,
+                            error,
+                            stackTrace,) {
+                          return const SizedBox(
+                            height: 170,
+                            width: 190,
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
               ),
+            ),
 
-              const Spacer(),
-
-              // LOCATION ICON
-              Stack(
-                alignment: Alignment.center,
-                children: [
-
-                  Container(
-                    height: 130,
-                    width: 130,
-
-                    decoration: const BoxDecoration(
-                      color: _orangeSoft,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-
-                  Container(
-                    height: 92,
-                    width: 92,
-
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _orange.withValues(alpha: 0.2),
-                        width: 1.5,
-                      ),
-                    ),
-
-                    child: Icon(
-                      _locationIcon,
-                      size: 42,
-                      color: _orange,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 28),
-
-              // TITLE
-              Text(
-                _title,
-
-                textAlign: TextAlign.center,
-
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  color: _dark,
-                  letterSpacing: -0.5,
+            // BOTTOM ACTION BAR
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: const BoxDecoration(
+                color: _cardBg,
+                border: Border(
+                  top: BorderSide(color: _divider),
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              // DESCRIPTION
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                ),
-
-                child: Text(
-                  _description,
-
-                  textAlign: TextAlign.center,
-
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    height: 1.6,
-                    color: _grey,
-                  ),
-                ),
-              ),
-
-              const Spacer(),
-
-              // PRIMARY BUTTON
-              SizedBox(
+              child: SizedBox(
                 width: double.infinity,
-                height: 52,
-
+                height: 50,
                 child: ElevatedButton(
                   onPressed: (_isLoading || _isChecking)
                       ? null
-                      : _handlePrimaryAction,
-
+                      : _handlePrimaryCta,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
+                    backgroundColor: _darkOrange,
+                    foregroundColor: Colors.white,
                     disabledBackgroundColor:
-                    _orange.withValues(alpha: 0.4),
+                    _darkOrange.withValues(alpha: 0.4),
+                    disabledForegroundColor: Colors.white70,
                     elevation: 0,
-
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
                   ),
-
                   child: _isLoading
-
                       ? const SizedBox(
-                    height: 21,
-                    width: 21,
+                    height: 20,
+                    width: 20,
                     child: CircularProgressIndicator(
-                      strokeWidth: 2.3,
+                      strokeWidth: 2.2,
                       color: Colors.white,
                     ),
                   )
-
-                      : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-
-                      Icon(
-                        _isLocationDisabled
-                            ? Icons.gps_fixed_rounded
-                            : _isPermissionPermanentlyDenied
-                            ? Icons.settings_rounded
-                            : _isPermissionDenied
-                            ? Icons.my_location_rounded
-                            : Icons.map_outlined,
-
-                        size: 20,
-                        color: Colors.white,
-                      ),
-
-                      const SizedBox(width: 9),
-
-                      Text(
-                        _primaryButtonText,
-
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                      : Text(
+                    _primaryCtaLabel,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
-
-              const SizedBox(height: 12),
-
-              // SECONDARY BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-
-                child: OutlinedButton(
-                  onPressed: (_isLoading || _isChecking)
-                      ? null
-                      : needsLocationAccess
-                      ? _openMapPicker
-                      : _handleRetry,
-
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _dark,
-                    side: const BorderSide(
-                      color: _border,
-                    ),
-
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-
-                      Icon(
-                        needsLocationAccess
-                            ? Icons.map_outlined
-                            : Icons.my_location_rounded,
-
-                        size: 19,
-                        color: _orange,
-                      ),
-
-                      const SizedBox(width: 8),
-
-                      Text(
-                        needsLocationAccess
-                            ? "Choose Location Manually"
-                            : "Use Current Location",
-
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

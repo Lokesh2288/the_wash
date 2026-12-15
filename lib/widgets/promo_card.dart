@@ -126,7 +126,7 @@ class PromoCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 15,
                               height: 1.25,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: -0.2,
                               color: expired ? const Color(0xFF6B7280) : ink,
                             ),
@@ -152,7 +152,7 @@ class PromoCard extends StatelessWidget {
                                 'View T&C',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: expired
                                       ? const Color(0xFF9CA3AF)
                                       : const Color(0xFF374151),
@@ -222,7 +222,7 @@ class PromoCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: 0.5,
                               color: badgeColor,
                             ),
@@ -256,7 +256,7 @@ class PromoCard extends StatelessWidget {
                               actionLabel,
                               style: TextStyle(
                                 fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: actionColor,
                               ),
                             ),

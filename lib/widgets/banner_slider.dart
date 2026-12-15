@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart' hide CarouselController;
 import 'package:carousel_slider/carousel_slider.dart';
 
-import '../screens/service_detail_page.dart';
 import 'dynamic_banner.dart';
+import '../core/services/app_settings_service.dart';
 
 class BannerSlider extends StatefulWidget {
   final List<Map<String, dynamic>> banners;
+  final double height;
+  final EdgeInsetsGeometry margin;
 
   const BannerSlider({
     super.key,
     required this.banners,
+    this.height = 164,
+    this.margin = const EdgeInsets.only(right: 16),
   });
 
   @override
@@ -17,231 +21,236 @@ class BannerSlider extends StatefulWidget {
 }
 
 class _BannerSliderState extends State<BannerSlider> {
-  int _currentIndex = 0;
+  int _index = 0;
 
   final CarouselSliderController _controller =
   CarouselSliderController();
 
+  late Future<Map<String, dynamic>> _settingsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  void _loadSettings({bool forceRefresh = false}) {
+    _settingsFuture = AppSettingsService.instance
+        .getBannerSettings(forceRefresh: forceRefresh);
+  }
+
+  List<Map<String, dynamic>> get _visible {
+    final now = DateTime.now();
+
+    return widget.banners.where((b) {
+      final active = b['isActive'] ?? b['is_active'] ?? true;
+
+      if (active != true) return false;
+
+      final end = b['end_date'];
+      if (end != null) {
+        try {
+          final date = end is DateTime ? end : end.toDate();
+          if (now.isAfter(date)) return false;
+        } catch (_) {}
+      }
+
+      final start = b['start_date'];
+      if (start != null) {
+        try {
+          final date = start is DateTime ? start : start.toDate();
+          if (now.isBefore(date)) return false;
+        } catch (_) {}
+      }
+
+      return true;
+    }).toList()
+      ..sort((a, b) {
+        final priorityA = a['priority'] is num
+            ? a['priority'] as num
+            : 0;
+
+        final priorityB = b['priority'] is num
+            ? b['priority'] as num
+            : 0;
+
+        return priorityB.compareTo(priorityA);
+      });
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (widget.banners.isEmpty) {
-      return const SizedBox();
-    }
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _settingsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox.shrink();
+        }
 
-    final theme = Theme.of(context);
+        if (snapshot.hasError) {
+          debugPrint(
+            'Banner settings loading failed: ${snapshot.error}',
+          );
+          return const SizedBox.shrink();
+        }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+        final settings = snapshot.data ?? {};
 
-        ///==========================
-        /// Banner Slider
-        ///==========================
-        CarouselSlider.builder(
-          carouselController: _controller,
-          itemCount: widget.banners.length,
-          options: CarouselOptions(
-            height: 300,
-            autoPlay: true,
-            autoPlayInterval: const Duration(seconds: 5),
-            viewportFraction: 0.92,
-            enlargeCenterPage: false,
-            padEnds: false,
-            enableInfiniteScroll: widget.banners.length > 1,
-            onPageChanged: (index, reason) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-          ),
-          itemBuilder: (context,
-              index,
-              realIndex,) {
-            final banner = widget.banners[index];
+        // Global banner switch.
+        if (settings['enabled'] != true) {
+          return const SizedBox.shrink();
+        }
 
-            return GestureDetector(
-              onTap: () => _handleBannerClick(banner),
-              child: Container(
-                margin: const EdgeInsets.only(
-                  right: 12,
-                  top: 8,
-                  bottom: 8,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                      color: Colors.black.withOpacity(.12),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
+        final items = _visible;
 
-                  ///==========================
-                  /// Dynamic Banner
-                  ///==========================
-                  child: DynamicBanner(
-                    banner: banner,
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
+        if (items.isEmpty) {
+          return const SizedBox.shrink();
+        }
 
-        const SizedBox(height: 12),
+        final configuredHeight = settings['bannerHeight'];
+        final height = configuredHeight is num
+            ? configuredHeight.toDouble()
+            : widget.height;
 
-        ///==========================
-        /// Indicators
-        ///==========================
-        if (widget.banners.length > 1)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(
-              widget.banners.length,
-                  (index) {
-                final selected =
-                    index == _currentIndex;
+        final interval = settings['intervalSeconds'];
+        final intervalSeconds = interval is num
+            ? interval.toInt().clamp(1, 60)
+            : 3;
 
-                return GestureDetector(
-                  onTap: () {
-                    _controller.animateToPage(index);
+        final autoPlay = settings['autoPlay'] == true &&
+            settings['bannerAutoScroll'] != false &&
+            settings['autoScrollInterval'] != false;
+
+        final indicatorStyle =
+        (settings['indicatorStyle'] ?? 'worm')
+            .toString()
+            .toLowerCase();
+
+        final showIndicator =
+            items.length > 1 && indicatorStyle != 'none';
+
+        final currentIndex = _index.clamp(0, items.length - 1);
+
+        return Padding(
+          padding: widget.margin,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CarouselSlider.builder(
+                carouselController: _controller,
+                itemCount: items.length,
+                options: CarouselOptions(
+                  height: height,
+                  viewportFraction: items.length > 1 ? 0.92 : 1.0,
+                  padEnds: false,
+
+                  autoPlay: autoPlay && items.length > 1,
+                  autoPlayInterval:
+                  Duration(seconds: intervalSeconds),
+                  autoPlayAnimationDuration:
+                  const Duration(milliseconds: 450),
+                  autoPlayCurve: Curves.easeInOut,
+
+                  enableInfiniteScroll: items.length > 1,
+
+                  onPageChanged: (i, _) {
+                    if (mounted) {
+                      setState(() => _index = i);
+                    }
                   },
-                  child: AnimatedContainer(
-                    duration: const Duration(
-                      milliseconds: 250,
+                ),
+                itemBuilder: (context, i, _) {
+                  return Padding(
+                    padding: const EdgeInsets.only(
+                      right: 10,
+                      top: 3,
+                      bottom: 3,
                     ),
-                    curve: Curves.easeOut,
-
-                    margin:
-                    const EdgeInsets.symmetric(
-                      horizontal: 3,
+                    child: DynamicBanner(
+                      banner: items[i],
+                      settings: settings,
+                      onTap: () =>
+                          _handleBannerClick(
+                            context,
+                            items[i],
+                          ),
                     ),
+                  );
+                },
+              ),
 
-                    width: selected ? 18 : 6,
-                    height: 6,
+              if (showIndicator) ...[
+                const SizedBox(height: 7),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(items.length, (i) {
+                    final selected = i == currentIndex;
 
-                    decoration: BoxDecoration(
-                      borderRadius:
-                      BorderRadius.circular(10),
-                      color: selected
-                          ? (theme.brightness ==
-                          Brightness.dark
-                          ? Colors.white
-                          : Colors.black87)
-                          : (theme.brightness ==
-                          Brightness.dark
-                          ? Colors.white24
-                          : Colors.black12),
-                    ),
-                  ),
-                );
-              },
-            ),
+                    final isWorm = indicatorStyle == 'worm';
+
+                    return GestureDetector(
+                      onTap: () => _controller.animateToPage(i),
+                      child: AnimatedContainer(
+                        duration:
+                        const Duration(milliseconds: 220),
+                        margin: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                        ),
+                        width: selected && isWorm ? 17 : 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? Theme
+                              .of(context)
+                              .colorScheme
+                              .primary
+                              : Theme
+                              .of(context)
+                              .dividerColor,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ],
+            ],
           ),
-      ],
+        );
+      },
     );
   }
 
-  ///=========================================================
-  /// Banner Click Handler
-  ///=========================================================
-  void _handleBannerClick(Map<String, dynamic> banner,) {
-    final type =
-    (banner["type"] ?? "").toString().toLowerCase();
+  void _handleBannerClick(BuildContext context,
+      Map<String, dynamic> b,) {
+    switch ((b['type'] ?? '').toString().toLowerCase()) {
+      case 'promo':
+        final code = (b['code'] ?? '').toString();
 
-    switch (type) {
-      case "service":
-        _openService(banner);
+        if (code.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Promo code: $code'),
+            ),
+          );
+        }
         break;
 
-      case "category":
-        _openCategory(banner);
+      case 'external':
+        final url = (b['url'] ?? '').toString();
+
+        if (url.isNotEmpty) {
+          debugPrint('Banner external URL: $url');
+        }
         break;
 
-      case "promo":
-        _openPromo(banner);
+      case 'category':
+        debugPrint('Open category: ${b['category_id']}');
         break;
 
-      case "external":
-        _openExternalLink(banner);
-        break;
-
-      default:
+      case 'service':
+        debugPrint('Open service: ${b['service_id']}');
         break;
     }
-  }
-
-  ///=========================================================
-  /// Open Service
-  ///=========================================================
-  void _openService(Map<String, dynamic> banner,) {
-    final serviceId = banner["service_id"];
-
-    if (serviceId == null) return;
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            ServiceDetailPage(
-              serviceId: serviceId,
-            ),
-      ),
-    );
-  }
-
-  ///=========================================================
-  /// Open Category
-  ///=========================================================
-  void _openCategory(Map<String, dynamic> banner,) {
-    final categoryId = banner["category_id"];
-
-    if (categoryId == null) return;
-
-    debugPrint(
-      "Open Category : $categoryId",
-    );
-
-    // TODO:
-    // Navigate to Category Screen
-  }
-
-  ///=========================================================
-  /// Promo Banner
-  ///=========================================================
-  void _openPromo(Map<String, dynamic> banner,) {
-    final code =
-    (banner["code"] ?? "").toString();
-
-    if (code.isEmpty) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          "Promo Code : $code",
-        ),
-      ),
-    );
-  }
-
-  ///=========================================================
-  /// External Link
-  ///=========================================================
-  void _openExternalLink(Map<String, dynamic> banner,) {
-    final url =
-    (banner["url"] ?? "").toString();
-
-    if (url.isEmpty) return;
-
-    debugPrint(
-      "Open URL : $url",
-    );
-
-    // TODO:
-    // launchUrl(Uri.parse(url));
   }
 }

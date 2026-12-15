@@ -61,7 +61,7 @@ class GiftBanner extends StatelessWidget {
                       '🎁 SPECIAL GIFT',
                       style: GoogleFonts.inter(
                         color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         fontSize: 12,
                       ),
                     ),
@@ -74,7 +74,7 @@ class GiftBanner extends StatelessWidget {
                     style: GoogleFonts.montserrat(
                       color: Colors.white,
                       fontSize: 24,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 8),

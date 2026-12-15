@@ -76,7 +76,7 @@ class BannerCoupon extends StatelessWidget {
                       style: TextStyle(
                         color: textColor,
                         fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 1,
                       ),
                     ),

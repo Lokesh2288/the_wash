@@ -12,7 +12,7 @@ class AttachmentEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const orange = Color(0xFFFF8A00);
+    const orange = Color(0xFFFF5E00);
 
     return Container(
       width: double.infinity,
@@ -56,7 +56,7 @@ class AttachmentEmpty extends StatelessWidget {
           const Text(
             "No attachments yet",
             style: TextStyle(
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               fontSize: 15,
             ),
           ),
