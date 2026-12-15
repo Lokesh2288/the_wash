@@ -1,12 +1,10 @@
 import 'dart:ui';
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../banner_utils.dart';
 import 'components/banner_button.dart';
 import 'components/banner_coupon.dart';
 import 'components/banner_icon.dart';
-import 'abstract_background_painter.dart';
 import 'decorations/decoration_builder.dart';
 
 class PremiumBanner extends StatelessWidget {
@@ -64,9 +62,9 @@ class PremiumBanner extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Colors.amber.withOpacity(.10),
+                    Colors.amber.withValues(alpha: 0.10),
                     Colors.transparent,
-                    Colors.amber.withOpacity(.06),
+                    Colors.amber.withValues(alpha: 0.06),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -109,7 +107,7 @@ class PremiumBanner extends StatelessWidget {
                             color: Colors.white70,
                             fontSize: 13,
                             letterSpacing: 2,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
 
@@ -125,7 +123,7 @@ class PremiumBanner extends StatelessWidget {
                                 color: Color(0xffffd58b),
                                 fontSize: 28,
                                 fontWeight:
-                                FontWeight.bold,
+                                FontWeight.w500,
                               ),
                             ),
 
@@ -135,7 +133,7 @@ class PremiumBanner extends StatelessWidget {
                                 color: Colors.white,
                                 fontSize: 34,
                                 fontWeight:
-                                FontWeight.w900,
+                                FontWeight.w500,
                               ),
                             ),
 
@@ -145,7 +143,7 @@ class PremiumBanner extends StatelessWidget {
                                 color: Color(0xffffd58b),
                                 fontSize: 28,
                                 fontWeight:
-                                FontWeight.bold,
+                                FontWeight.w500,
                               ),
                             ),
                           ],
@@ -177,7 +175,7 @@ class PremiumBanner extends StatelessWidget {
                           Colors.white12,
                           borderColor:
                           Colors.amberAccent
-                              .withOpacity(.25),
+                              .withValues(alpha: 0.25),
                         ),
 
                       const SizedBox(height: 18),
@@ -236,7 +234,7 @@ class PremiumBanner extends StatelessWidget {
             color: Colors.white10,
             border: Border.all(
               color:
-              Colors.amber.withOpacity(.4),
+              Colors.amber.withValues(alpha: 0.4),
             ),
           ),
           child: const Row(
@@ -257,7 +255,7 @@ class PremiumBanner extends StatelessWidget {
                 style: TextStyle(
                   color: Color(0xffffd58b),
                   fontWeight:
-                  FontWeight.bold,
+                  FontWeight.w500,
                   letterSpacing: 1,
                   fontSize: 11,
                 ),

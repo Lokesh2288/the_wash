@@ -13,7 +13,7 @@ class SupportCategoryModel {
   /// Icon key stored in Firestore
   final String iconKey;
 
-  /// Hex color string (Example: #FF8A00)
+  /// Hex color string (Example: #FF5E00)
   final String color;
 
   final int sortOrder;
@@ -42,7 +42,7 @@ class SupportCategoryModel {
       name: '',
       key: '',
       iconKey: 'help',
-      color: '#FF8A00',
+      color: '#FF5E00',
       sortOrder: 0,
       active: true,
     );
@@ -68,7 +68,7 @@ class SupportCategoryModel {
       name: map['name'] ?? '',
       key: map['key'] ?? '',
       iconKey: map['iconKey'] ?? 'help',
-      color: map['color'] ?? '#FF8A00',
+      color: map['color'] ?? '#FF5E00',
       sortOrder: map['sortOrder'] ?? 0,
       active: map['isActive'] ?? true,
       createdAt: map['createdAt'] as Timestamp?,
@@ -121,7 +121,7 @@ class SupportCategoryModel {
         ),
       );
     } catch (_) {
-      return const Color(0xFFFF8A00);
+      return const Color(0xFFFF5E00);
     }
   }
 

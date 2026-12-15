@@ -1,22 +1,10 @@
 import 'package:flutter/material.dart';
 
-const Map<String, IconData> _icons = {
-  "car": Icons.directions_car,
-  "wash": Icons.local_car_wash,
-  "gift": Icons.card_giftcard,
-  "coupon": Icons.local_offer,
-  "offer": Icons.discount,
-  "star": Icons.star,
-  "home": Icons.home,
-  "bolt": Icons.bolt,
-  "clean": Icons.cleaning_services,
-};
-
 class BannerUtils {
   BannerUtils._();
 
   static Color hexToColor(String? hex, {
-    Color fallback = const Color(0xFFFF8A00),
+    Color fallback = const Color(0xFF2563EB),
   }) {
     if (hex == null || hex
         .trim()
@@ -24,10 +12,10 @@ class BannerUtils {
       return fallback;
     }
 
-    String value = hex.trim().replaceAll("#", "");
+    var value = hex.trim().replaceAll('#', '');
 
     if (value.length == 6) {
-      value = "FF$value";
+      value = 'FF$value';
     }
 
     if (value.length != 8) {
@@ -41,146 +29,69 @@ class BannerUtils {
     }
   }
 
-  /// ------------------------------------------
-  /// CREATE GRADIENT
-  /// ------------------------------------------
-  static LinearGradient gradient({
-    required String? startColor,
-    required String? endColor,
+  static String template(Map<String, dynamic> b, {
+    Map<String, dynamic> settings = const {},
   }) {
-    return LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        hexToColor(startColor),
-        hexToColor(endColor),
-      ],
-    );
+    final value = (b['template'] ?? b['bg_type'] ?? '')
+        .toString()
+        .trim();
+
+    if (value.isNotEmpty) {
+      return value.toLowerCase();
+    }
+
+    return (settings['defaultTemplate'] ?? 'modern')
+        .toString()
+        .toLowerCase();
   }
 
-  /// ------------------------------------------
-  /// TEMPLATE
-  /// ------------------------------------------
-  static String template(Map<String, dynamic> banner) {
-    final value =
-        banner["template"] ??
-            banner["bg_type"] ??
-            "modern";
+  static String title(Map<String, dynamic> b) =>
+      (b['title'] ?? '').toString();
 
-    return value.toString().toLowerCase();
-  }
+  static String subtitle(Map<String, dynamic> b) =>
+      (b['subtitle'] ?? '').toString();
 
-  /// ------------------------------------------
-  /// OFFER
-  /// ------------------------------------------
-  static String offer(Map<String, dynamic> banner) {
-    return (banner["offer"] ?? "").toString();
-  }
+  static String offer(Map<String, dynamic> b) =>
+      (b['offer'] ?? '').toString();
 
-  /// ------------------------------------------
-  /// TITLE
-  /// ------------------------------------------
-  static String title(Map<String, dynamic> banner) {
-    return (banner["title"] ?? "").toString();
-  }
+  static String code(Map<String, dynamic> b) =>
+      (b['code'] ?? '').toString();
 
-  /// ------------------------------------------
-  /// SUBTITLE
-  /// ------------------------------------------
-  static String subtitle(Map<String, dynamic> banner) {
-    return (banner["subtitle"] ?? "").toString();
-  }
+  static String badgeText(Map<String, dynamic> b) =>
+      (b['badge_text'] ?? b['badgeText'] ?? '').toString();
 
-  /// ------------------------------------------
-  /// COUPON CODE
-  /// ------------------------------------------
-  static String code(Map<String, dynamic> banner) {
-    return (banner["code"] ?? "").toString();
-  }
+  static String buttonText(Map<String, dynamic> b, {
+    Map<String, dynamic> settings = const {},
+  }) {
+    final value = (b['button_text'] ?? b['buttonText'] ?? '')
+        .toString()
+        .trim();
 
-  /// ------------------------------------------
-  /// BUTTON TEXT
-  /// ------------------------------------------
-  static String buttonText(Map<String, dynamic> banner) {
-    return (banner["buttonText"] ??
-        banner["button_text"] ??
-        "BOOK NOW")
+    if (value.isNotEmpty) return value;
+
+    return (settings['defaultButtonText'] ?? 'Book Now')
         .toString();
   }
 
-  /// ------------------------------------------
-  /// BADGE TEXT
-  /// ------------------------------------------
-  static String badgeText(Map<String, dynamic> banner) {
-    return (banner["badgeText"] ??
-        banner["badge_text"] ??
-        "GET")
-        .toString();
-  }
+  static bool hasCoupon(Map<String, dynamic> b) =>
+      code(b)
+          .trim()
+          .isNotEmpty;
 
-  /// ------------------------------------------
-  /// ICON NAME
-  /// ------------------------------------------
-  static String icon(Map<String, dynamic> banner) {
-    return (banner["icon"] ?? "").toString().toLowerCase();
-  }
+  static String icon(Map<String, dynamic> b) =>
+      (b['icon'] ?? '').toString().toLowerCase();
 
-  /// ------------------------------------------
-  /// ICON MAPPER
-  /// ------------------------------------------
-  static IconData iconData(String? icon) {
-    return _icons[(icon ?? "").toLowerCase()] ??
-        Icons.local_offer_rounded;
-  }
-
-  /// ------------------------------------------
-  /// ACTIVE
-  /// ------------------------------------------
-  static bool isActive(Map<String, dynamic> banner) {
-    return banner["isActive"] == true;
-  }
-
-  /// ------------------------------------------
-  /// HAS COUPON
-  /// ------------------------------------------
-  static bool hasCoupon(Map<String, dynamic> banner) {
-    final code = banner["code"];
-
-    return code != null &&
-        code
-            .toString()
-            .trim()
-            .isNotEmpty;
-  }
-
-  /// ------------------------------------------
-  /// VALID DATE
-  /// ------------------------------------------
-  static bool isExpired(Map<String, dynamic> banner) {
-    final end = banner["end_date"];
-
-    if (end == null) {
-      return false;
-    }
-
-    DateTime? date;
-
-    try {
-      date = end.toDate();
-    } catch (_) {
-      return false;
-    }
-
-    return date != null && DateTime.now().isAfter(date);
-  }
-
-  /// ------------------------------------------
-  /// DISCOUNT LABEL
-  /// Example:
-  /// GET 20% OFF
-  /// UP TO 50% OFF
-  /// ------------------------------------------
-  static String discountLabel(Map<String, dynamic> banner) {
-    return "${badgeText(banner)} ${offer(banner)} OFF";
+  static IconData iconData(String icon) {
+    return icon == 'home'
+        ? Icons.home_work_rounded
+        : icon == 'clean'
+        ? Icons.cleaning_services_rounded
+        : icon == 'car'
+        ? Icons.directions_car_filled_rounded
+        : icon == 'gift'
+        ? Icons.redeem_rounded
+        : icon == 'bolt'
+        ? Icons.bolt_rounded
+        : Icons.local_offer_rounded;
   }
 }

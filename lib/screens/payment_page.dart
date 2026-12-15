@@ -461,7 +461,7 @@ class _PaymentPageState extends State<PaymentPage> {
         },
 
         'theme': {
-          'color': '#FF8A00',
+          'color': '#FF5E00',
         }
       };
 
@@ -490,7 +490,7 @@ class _PaymentPageState extends State<PaymentPage> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFFFF8A00);
+    const primaryColor = Color(0xFFFF5E00);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -531,7 +531,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 const Text("I agree to the ", style: TextStyle(fontSize: 13)),
                 const Text("Terms and Conditions", style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
                     color: primaryColor)),
               ],
             ),
@@ -544,7 +544,7 @@ class _PaymentPageState extends State<PaymentPage> {
                   gradient: (agreeTerms && paymentMethod != null)
                       ? const LinearGradient(
                     colors: [
-                      Color(0xFFFF8A00),
+                      Color(0xFFFF5E00),
                       Color(0xFFFF5E00),
                     ],
                     begin: Alignment.topLeft,
@@ -557,7 +557,7 @@ class _PaymentPageState extends State<PaymentPage> {
                   borderRadius: BorderRadius.circular(30),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFFF8A00).withOpacity(0.25),
+                      color: const Color(0xFFFF5E00).withOpacity(0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 6),
                     ),
@@ -587,7 +587,7 @@ class _PaymentPageState extends State<PaymentPage> {
                     "Pay ₹${finalPrice.toStringAsFixed(0)}",
                     style: const TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -622,7 +622,7 @@ class _PaymentPageState extends State<PaymentPage> {
                           color: Colors.white70, fontSize: 12)),
                       Text("1,250 Points", style: TextStyle(color: Colors.white,
                           fontSize: 18,
-                          fontWeight: FontWeight.bold)),
+                          fontWeight: FontWeight.w500)),
                     ],
                   ),
                   const Spacer(),
@@ -637,7 +637,7 @@ class _PaymentPageState extends State<PaymentPage> {
             const SizedBox(height: 30),
             // --- PAYMENT METHODS ---
             const Text("Payment Method",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
             const SizedBox(height: 15),
             ...methods.map((method) {
               bool isSelected = paymentMethod == method['name'];
@@ -663,7 +663,7 @@ class _PaymentPageState extends State<PaymentPage> {
                           : Colors.grey),
                       const SizedBox(width: 15),
                       Text(method['name'], style: TextStyle(
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight
+                          fontWeight: isSelected ? FontWeight.w500 : FontWeight
                               .normal, fontSize: 16)),
                       const Spacer(),
                       if (isSelected) const Icon(
@@ -676,7 +676,7 @@ class _PaymentPageState extends State<PaymentPage> {
             const SizedBox(height: 30),
             // --- BILL DETAILS ---
             const Text("Bill Details",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
             const SizedBox(height: 15),
             Container(
               padding: const EdgeInsets.all(20),
@@ -746,10 +746,10 @@ class _PaymentPageState extends State<PaymentPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: TextStyle(fontSize: isTotal ? 16 : 14,
-              fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
+              fontWeight: isTotal ? FontWeight.w500 : FontWeight.w500,
               color: Colors.grey.shade600)),
           Text(value, style: TextStyle(fontSize: isTotal ? 18 : 14,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w500,
               color: isDiscount ? Colors.green : Colors.black)),
         ],
       ),

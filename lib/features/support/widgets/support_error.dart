@@ -10,7 +10,7 @@ class SupportErrorWidget extends StatelessWidget {
     this.onRetry,
   });
 
-  static const Color _primaryColor = Color(0xFFFF8A00);
+  static const Color _primaryColor = Color(0xFFFF5E00);
   static const Color _secondaryColor = Color(0xFFFF5E00);
 
   @override
@@ -58,7 +58,7 @@ class SupportErrorWidget extends StatelessWidget {
               "Support Unavailable",
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w500,
               ),
             ),
 

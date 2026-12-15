@@ -80,7 +80,7 @@ class _TransactionDetailRowState extends State<TransactionDetailRow> {
                       fontSize: 14,
                       color: const Color(0xFF0F172A),
                       fontWeight: widget.isBold
-                          ? FontWeight.w700
+                          ? FontWeight.w500
                           : FontWeight.w500,
                     ),
                   ),
@@ -122,7 +122,7 @@ class _TransactionDetailRowState extends State<TransactionDetailRow> {
                               style: TextStyle(
                                 color: Colors.green,
                                 fontWeight:
-                                FontWeight.w600,
+                                FontWeight.w500,
                                 fontSize: 12,
                               ),
                             ),

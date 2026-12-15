@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import '../utils/app_spacing.dart';
 
 class AppSection extends StatelessWidget {
-  final String title;
+  final String? title;
   final Widget? child;
   final Widget? action;
 
-  /// NEW STATES
   final bool isLoading;
   final bool isEmpty;
   final Widget? skeleton;
@@ -14,7 +13,7 @@ class AppSection extends StatelessWidget {
 
   const AppSection({
     super.key,
-    required this.title,
+    this.title,
     this.child,
     this.action,
     this.isLoading = false,
@@ -27,39 +26,49 @@ class AppSection extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget content;
 
-    /// 🔹 PRIORITY: Loading → Empty → Content
+    // Priority: Loading → Empty → Content
     if (isLoading) {
       content = skeleton ?? _defaultSkeleton();
     } else if (isEmpty) {
       content = emptyWidget ?? _defaultEmpty();
     } else {
-      content = child ?? const SizedBox();
+      content = child ?? const SizedBox.shrink();
     }
+
+    final hasTitle = title != null && title!.trim().isNotEmpty;
+    final hasHeader = hasTitle || action != null;
 
     return Padding(
       padding: screenPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header (only when title or action exists)
+          if (hasHeader) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (hasTitle)
+                  Expanded(
+                    child: Text(
+                      title!,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
 
-          /// TITLE ROW
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (action != null) action!,
-            ],
-          ),
+                if (action != null) action!,
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
 
-          const SizedBox(height: AppSpacing.md),
-
-          /// CONTENT (dynamic)
+          // Dynamic content
           content,
 
           const SizedBox(height: AppSpacing.sectionGap),
@@ -68,7 +77,6 @@ class AppSection extends StatelessWidget {
     );
   }
 
-  /// 🔥 DEFAULT SKELETON
   Widget _defaultSkeleton() {
     return Column(
       children: List.generate(
@@ -76,7 +84,9 @@ class AppSection extends StatelessWidget {
             (index) =>
             Container(
               height: 120,
-              margin: const EdgeInsets.only(bottom: AppSpacing.md),
+              margin: const EdgeInsets.only(
+                bottom: AppSpacing.md,
+              ),
               decoration: BoxDecoration(
                 color: Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(16),
@@ -86,14 +96,15 @@ class AppSection extends StatelessWidget {
     );
   }
 
-  /// 🔥 DEFAULT EMPTY
   Widget _defaultEmpty() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 30),
       child: Center(
         child: Text(
-          "No data available",
-          style: TextStyle(color: Colors.grey.shade600),
+          'No data available',
+          style: TextStyle(
+            color: Colors.grey.shade600,
+          ),
         ),
       ),
     );

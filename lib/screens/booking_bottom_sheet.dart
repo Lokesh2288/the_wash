@@ -63,7 +63,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
 
   static const Color brandOrange = Color(0xFFFF5E00);
 
-  // static const Color brandOrange = Color(0xFFFF8A00);
+  // static const Color brandOrange = Color(0xFFFF5E00);
 
   final List<Map<String, dynamic>> slots = [
     {"label": "09:00 AM", "hour": 9},
@@ -234,7 +234,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                       : "Select Slot & Address",
                   style: const TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: -0.5,
                     color: primaryAccent,
                   ),
@@ -266,7 +266,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                     "When should the professional arrive?",
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: Colors.grey.shade600,
                     ),
                   ),
@@ -314,7 +314,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: isSelected
-                                        ? FontWeight.w600
+                                        ? FontWeight.w500
                                         : FontWeight.w500,
                                     color: isSelected ? Colors.white
                                         .withOpacity(0.8) : Colors.grey
@@ -326,7 +326,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                                   date.day.toString(),
                                   style: TextStyle(
                                     fontSize: 19,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: isSelected
                                         ? Colors.white
                                         : primaryAccent,
@@ -350,7 +350,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                       Text(
                         "Available Slots",
                         style: TextStyle(fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: primaryAccent),
                       ),
                     ],
@@ -406,7 +406,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: selected
-                                    ? FontWeight.w700
+                                    ? FontWeight.w500
                                     : FontWeight.w500,
                                 color: !available
                                     ? Colors.grey.shade400
@@ -502,7 +502,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                                           selectedAddress!["label"] ??
                                               "Address",
                                           style: const TextStyle(fontSize: 15,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w500,
                                               color: primaryAccent),
                                         ),
                                         const SizedBox(height: 4),
@@ -564,7 +564,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                                               ? "Change Address"
                                               : "Add Address",
                                           style: TextStyle(fontSize: 13,
-                                              fontWeight: FontWeight.w600,
+                                              fontWeight: FontWeight.w500,
                                               color: Colors.grey.shade700),
                                         ),
                                       ],
@@ -592,7 +592,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                                         Text(
                                           "GPS Current",
                                           style: TextStyle(fontSize: 13,
-                                              fontWeight: FontWeight.w600,
+                                              fontWeight: FontWeight.w500,
                                               color: Colors.grey.shade700),
                                         ),
                                       ],
@@ -678,7 +678,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                         Text(
                           selectedSlot ?? "Select a time slot",
                           style: const TextStyle(fontSize: 16,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               color: primaryAccent),
                         ),
                         const SizedBox(height: 2),
@@ -869,7 +869,7 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
                         style: const TextStyle(
                           fontSize: 16,
                           color: Colors.white,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -996,10 +996,16 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
         : null;
 
     final serviceDate = DateTime(
-        selectedDate.year, selectedDate.month, selectedDate.day);
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+    );
+
     String otp = generateOtp();
     final customBookingId = await generateCustomBookingId();
-    final bookingRef = FirebaseFirestore.instance.collection("bookings").doc();
+
+    final bookingRef =
+    FirebaseFirestore.instance.collection("bookings").doc();
 
     await bookingRef.set({
       "bookingId": customBookingId,
@@ -1032,8 +1038,10 @@ class _BookingBottomSheetState extends State<BookingBottomSheet> {
         "taxEnabled": taxCalculation.taxEnabled,
         "gstPercent": taxCalculation.gstPercent,
         "pricesIncludeTax": taxCalculation.pricesIncludeTax,
-        "cgstPercent": taxSettings['cgstPercent'] ?? taxCalculation.gstPercent / 2,
-        "sgstPercent": taxSettings['sgstPercent'] ?? taxCalculation.gstPercent / 2,
+        "cgstPercent": taxSettings['cgstPercent'] ??
+            taxCalculation.gstPercent / 2,
+        "sgstPercent": taxSettings['sgstPercent'] ??
+            taxCalculation.gstPercent / 2,
         "igstPercent": taxSettings['igstPercent'] ?? taxCalculation.gstPercent,
       },
       "appliedPromo": appliedPromo,

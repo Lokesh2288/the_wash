@@ -99,7 +99,7 @@ class NotificationCard extends StatelessWidget {
                           notification.title,
                           style: const TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),

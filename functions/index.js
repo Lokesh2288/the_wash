@@ -2480,11 +2480,16 @@ async function sendNotification(
         const isBookingUpdate =
             notificationType === "bookingUpdates";
 
+        const isServiceReminder =
+            notificationType === "serviceReminder";
+
         const androidChannelId = isBookingUpdate
             ? "booking_updates_sound_v1"
-            : "high_importance_channel";
+            : isServiceReminder
+                ? "service_reminders_sound_v1"
+                : "high_importance_channel";
 
-        const iosSound = isBookingUpdate
+        const iosSound = (isBookingUpdate || isServiceReminder)
             ? "notification_sound.wav"
             : "default";
 

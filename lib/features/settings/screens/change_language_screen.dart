@@ -189,7 +189,7 @@ class _ChangeLanguageScreenState extends ConsumerState<ChangeLanguageScreen> {
           style: const TextStyle(
             color: _inkDark,
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             letterSpacing: -0.2,
           ),
         ),
@@ -279,7 +279,7 @@ class _ChangeLanguageScreenState extends ConsumerState<ChangeLanguageScreen> {
                             '${item.nativeName} · ${item.englishName}',
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: isSelected ? Colors.white : _inkDark,
                             ),
                           ),
@@ -325,7 +325,7 @@ class _ChangeLanguageScreenState extends ConsumerState<ChangeLanguageScreen> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: _inkDark,
                       ),
                     ),
@@ -457,7 +457,7 @@ class _LanguageCard extends StatelessWidget {
                   option.badgeText,
                   style: TextStyle(
                     color: selected ? Colors.white : _primaryOrange,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     fontSize: 15,
                   ),
                 ),
@@ -473,7 +473,7 @@ class _LanguageCard extends StatelessWidget {
                           option.nativeName,
                           style: const TextStyle(
                             fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: _inkDark,
                           ),
                         ),

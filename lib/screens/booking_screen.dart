@@ -235,7 +235,7 @@ class _BookingScreenState extends State<BookingScreen> {
             /// SERVICE
             const Text(
               "Select Service",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
             ),
 
             const SizedBox(height: 10),
@@ -308,7 +308,7 @@ class _BookingScreenState extends State<BookingScreen> {
                         "Select Package",
                         style: TextStyle(
                             fontSize: 18,
-                            fontWeight: FontWeight.bold),
+                            fontWeight: FontWeight.w500),
                       ),
 
                       const SizedBox(height: 10),
@@ -345,7 +345,7 @@ class _BookingScreenState extends State<BookingScreen> {
             /// TIME SLOT
             const Text(
               "Select Time Slot",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
             ),
 
             const SizedBox(height: 15),
@@ -402,7 +402,7 @@ class _BookingScreenState extends State<BookingScreen> {
             /// ADDRESS
             const Text(
               "Address",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
             ),
 
             const SizedBox(height: 10),
@@ -453,12 +453,12 @@ class _BookingScreenState extends State<BookingScreen> {
                       children: [
                         const Text(
                           "Total Fare",
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                          style: TextStyle(fontWeight: FontWeight.w500),
                         ),
                         Text(
                           "₹$totalAmount",
                           style: const TextStyle(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: Color(0xFFFF6F00),
                           ),
                         ),

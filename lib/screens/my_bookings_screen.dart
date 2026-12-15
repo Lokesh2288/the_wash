@@ -156,7 +156,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             "BOOKING STATUS",
             style: TextStyle(
               fontSize: 10.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               letterSpacing: 0.7,
               color: _mutedText,
             ),
@@ -174,7 +174,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: selectedStatusFilter == item.$1
-                        ? FontWeight.w700
+                        ? FontWeight.w500
                         : FontWeight.w500,
                     color: selectedStatusFilter == item.$1
                         ? _primaryOrange
@@ -198,7 +198,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             "SERVICE TYPE",
             style: TextStyle(
               fontSize: 10.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               letterSpacing: 0.7,
               color: _mutedText,
             ),
@@ -216,7 +216,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: selectedServiceFilter == item.$1
-                        ? FontWeight.w700
+                        ? FontWeight.w500
                         : FontWeight.w500,
                     color: selectedServiceFilter == item.$1
                         ? _primaryOrange
@@ -315,6 +315,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   void _showCancelBottomSheet(BuildContext context,
       String bookingId,
       DateTime serviceDate,
+      String timeSlot,
       String status,) {
     String reason = "I booked by accident";
 
@@ -368,7 +369,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                               "Cancel your booking",
                               style: TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: _inkDark,
                               ),
                             ),
@@ -381,7 +382,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                     const Text(
                       "Reason for cancelling",
                       style: TextStyle(
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: _inkDark,
                       ),
                     ),
@@ -471,6 +472,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             context,
                             bookingId,
                             serviceDate,
+                            timeSlot,
                             status,
                             reason,
                           );
@@ -480,7 +482,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -504,7 +506,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           "Keep Booking",
                           style: TextStyle(
                             color: _primaryOrange,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -564,7 +566,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           "My Bookings",
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: _inkDark,
             letterSpacing: -0.2,
           ),
@@ -853,7 +855,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 17,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: _inkDark,
                       ),
                     ),
@@ -887,7 +889,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           "Book Now",
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: Colors.white,
                           ),
                         ),
@@ -922,7 +924,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       "Load more",
                       style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         decoration: TextDecoration.underline,
                         decorationColor: _primaryOrange,
                       ),
@@ -971,7 +973,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       sectionHeader,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: _inkDark,
                       ),
                     ),
@@ -1124,7 +1126,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 16,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: _inkDark,
                                   ),
                                 ),
@@ -1156,7 +1158,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                               statusText,
                               style: TextStyle(
                                 color: statusColor,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 fontSize: 10.5,
                               ),
                             ),
@@ -1239,7 +1241,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         formattedPrice,
                         style: const TextStyle(
                           fontSize: 15.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: _inkDark,
                         ),
                       ),
@@ -1283,7 +1285,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       style: TextStyle(
                         fontSize: 12.5,
                         color: Colors.white,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -1300,17 +1302,23 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   Future<void> _cancelBooking(BuildContext context,
       String bookingId,
       DateTime serviceDate,
+      String timeSlot,
       String status,
       String reason,) async {
     final result = await CancellationService.instance.cancelBooking(
       bookingId: bookingId,
       serviceDate: serviceDate,
+      timeSlot: timeSlot,
       reason: reason,
     );
+
     if (!context.mounted) return;
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(result.message)));
+      ..showSnackBar(
+        SnackBar(content: Text(result.message)),
+      );
   }
 
 }
@@ -1355,7 +1363,7 @@ class _DateFilterChip extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: selected ? Colors.white : _inkDark,
             ),
           ),
@@ -1440,7 +1448,7 @@ class _CustomDateRangeBottomSheetState
             "Select Custom Date Range",
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: _inkDark,
             ),
           ),
@@ -1463,7 +1471,7 @@ class _CustomDateRangeBottomSheetState
                   _selectedRange!.end)}",
               style: const TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: _inkDark,
               ),
             ),
@@ -1514,7 +1522,7 @@ class _CustomDateRangeBottomSheetState
                 style: TextStyle(
                   fontSize: 15.5,
                   color: Colors.white,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.2,
                 ),
               ),

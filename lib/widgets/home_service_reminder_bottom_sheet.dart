@@ -124,7 +124,7 @@ class _ServiceReminderBottomSheetState
                         "SERVICE REMINDER",
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           letterSpacing: 0.9,
                           color: _inkSecondary,
                         ),
@@ -134,7 +134,7 @@ class _ServiceReminderBottomSheetState
                         "Time for your next service",
                         style: TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           letterSpacing: -0.3,
                           height: 1.2,
                           color: _inkPrimary,
@@ -175,7 +175,7 @@ class _ServiceReminderBottomSheetState
                           serviceName,
                           style: const TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: _inkPrimary,
                           ),
                         ),
@@ -227,7 +227,7 @@ class _ServiceReminderBottomSheetState
                         "Later",
                         style: TextStyle(
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -255,7 +255,7 @@ class _ServiceReminderBottomSheetState
                             "Book Again",
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: 0.1,
                             ),
                           ),

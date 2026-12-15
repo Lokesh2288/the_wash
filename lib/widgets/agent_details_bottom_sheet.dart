@@ -190,7 +190,7 @@ class AgentDetailsBottomSheet extends StatelessWidget {
                   'Assigned Professional',
                   style: TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: -0.25,
                     color: _textPrimary,
                   ),
@@ -313,7 +313,7 @@ class AgentDetailsBottomSheet extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 17.5,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: -0.25,
                               color: _textPrimary,
                             ),
@@ -335,7 +335,7 @@ class AgentDetailsBottomSheet extends StatelessWidget {
                                 rating.toStringAsFixed(1),
                                 style: const TextStyle(
                                   fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: Colors.white,
                                   fontFeatures: [FontFeature.tabularFigures()],
                                 ),
@@ -431,7 +431,7 @@ class AgentDetailsBottomSheet extends StatelessWidget {
         _initials(displayName),
         style: const TextStyle(
           fontSize: 22,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           color: _primaryOrange,
         ),
       ),
@@ -445,7 +445,7 @@ class AgentDetailsBottomSheet extends StatelessWidget {
           value,
           style: const TextStyle(
             fontSize: 15.5,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: _textPrimary,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
@@ -542,7 +542,7 @@ class AgentDetailsBottomSheet extends StatelessWidget {
       title,
       style: const TextStyle(
         fontSize: 15.5,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         letterSpacing: -0.2,
         color: _textPrimary,
       ),
@@ -718,7 +718,7 @@ class AgentDetailsBottomSheet extends StatelessWidget {
           label,
           style: const TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
         style: ElevatedButton.styleFrom(
@@ -743,7 +743,7 @@ class AgentDetailsBottomSheet extends StatelessWidget {
           label,
           style: const TextStyle(
             fontSize: 14,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
         style: OutlinedButton.styleFrom(
@@ -955,7 +955,7 @@ class _AgentReviewsSliverState extends State<_AgentReviewsSliver> {
                               'View all ${docs.length} reviews',
                               style: const TextStyle(
                                 fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                             const SizedBox(width: 5),
@@ -1042,7 +1042,7 @@ class _ReviewTile extends StatelessWidget {
                   initials,
                   style: const TextStyle(
                     fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Color(0xFF4B5563),
                   ),
                 )
@@ -1059,7 +1059,7 @@ class _ReviewTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: Color(0xFF1F242D),
                       ),
                     ),

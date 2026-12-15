@@ -197,7 +197,7 @@ class InvoiceService {
                   //         textAlign: pw.TextAlign.center,
                   //         style: pw.TextStyle(
                   //           fontSize: 70,
-                  //           fontWeight: pw.FontWeight.bold,
+                  //           fontWeight: pw.FontWeight.normal,
                   //           color: PdfColors.blueGrey300,
                   //           lineSpacing: 8,
                   //         ),
@@ -317,7 +317,7 @@ class InvoiceService {
                       pw.Text(
                         companyName.toUpperCase(),
                         style: pw.TextStyle(fontSize: 14,
-                            fontWeight: pw.FontWeight.bold,
+                            fontWeight: pw.FontWeight.normal,
                             color: PdfColors.blueGrey800),
                       ),
                       pw.SizedBox(height: 2),
@@ -344,7 +344,7 @@ class InvoiceService {
                       pw.Text(
                         'TAX INVOICE',
                         style: pw.TextStyle(fontSize: 18,
-                            fontWeight: pw.FontWeight.bold,
+                            fontWeight: pw.FontWeight.normal,
                             color: PdfColors.grey700),
                       ),
                       pw.SizedBox(height: 12),
@@ -374,11 +374,11 @@ class InvoiceService {
                       crossAxisAlignment: pw.CrossAxisAlignment.start,
                       children: [
                         pw.Text('BILL TO', style: pw.TextStyle(fontSize: 10,
-                            fontWeight: pw.FontWeight.bold,
+                            fontWeight: pw.FontWeight.normal,
                             color: PdfColors.grey700)),
                         pw.SizedBox(height: 4),
                         pw.Text(userName, style: pw.TextStyle(
-                            fontSize: 12, fontWeight: pw.FontWeight.bold)),
+                            fontSize: 12, fontWeight: pw.FontWeight.normal)),
                         pw.SizedBox(height: 2),
                         pw.Text('Phone: $phone',
                             style: const pw.TextStyle(fontSize: 10)),
@@ -391,7 +391,7 @@ class InvoiceService {
                         children: [
                           pw.Text('SERVICE ADDRESS', style: pw.TextStyle(
                               fontSize: 10,
-                              fontWeight: pw.FontWeight.bold,
+                              fontWeight: pw.FontWeight.normal,
                               color: PdfColors.grey700)),
                           pw.SizedBox(height: 4),
                           pw.Text(fullAddress, textAlign: pw.TextAlign.right,
@@ -500,7 +500,7 @@ class InvoiceService {
                                 'PAYMENT DETAILS',
                                 style: pw.TextStyle(
                                   fontSize: 10,
-                                  fontWeight: pw.FontWeight.bold,
+                                  fontWeight: pw.FontWeight.normal,
                                   color: PdfColors.blueGrey800,
                                 ),
                               ),
@@ -569,7 +569,7 @@ class InvoiceService {
                         'Thank you for choosing ${companyName}.',
                         style: pw.TextStyle(
                           fontSize: 12,
-                          fontWeight: pw.FontWeight.bold,
+                          fontWeight: pw.FontWeight.normal,
                           color: PdfColors.black,
                         ),
                       ),
@@ -653,7 +653,7 @@ class InvoiceService {
           style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey800),
           children: [
             pw.TextSpan(text: '$label ',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold,
+                style: pw.TextStyle(fontWeight: pw.FontWeight.normal,
                     color: PdfColors.blueGrey700)),
             pw.TextSpan(text: value),
           ],
@@ -672,7 +672,7 @@ class InvoiceService {
         textAlign: align,
         style: pw.TextStyle(
           fontSize: isHeader ? 10 : 9.5,
-          fontWeight: isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
+          fontWeight: isHeader ? pw.FontWeight.normal : pw.FontWeight.normal,
           color: isHeader ? PdfColors.white : PdfColors.grey900,
         ),
       ),
@@ -692,7 +692,7 @@ class InvoiceService {
             title,
             style: pw.TextStyle(
               fontSize: isBold ? 12 : 10,
-              fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
+              fontWeight: isBold ? pw.FontWeight.normal : pw.FontWeight.normal,
               color: isBold ? PdfColors.blueGrey900 : PdfColors.grey700,
             ),
           ),
@@ -700,7 +700,7 @@ class InvoiceService {
             isDiscount ? '- $displayAmount' : displayAmount,
             style: pw.TextStyle(
               fontSize: isBold ? 12 : 10,
-              fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal,
+              fontWeight: isBold ? pw.FontWeight.normal : pw.FontWeight.normal,
               color: isDiscount
                   ? PdfColors.green700
                   : (isBold ? PdfColors.blueGrey900 : PdfColors.grey900),
@@ -741,7 +741,7 @@ class InvoiceService {
               value,
               style: pw.TextStyle(
                 fontSize: 9,
-                fontWeight: pw.FontWeight.bold,
+                fontWeight: pw.FontWeight.normal,
                 color: valueColor,
               ),
             ),

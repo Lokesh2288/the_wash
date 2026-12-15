@@ -109,7 +109,7 @@ class TicketSubjectField extends StatelessWidget {
                     color: exceeded
                         ? SupportColors.danger
                         : SupportColors.textSecondary,
-                    fontWeight: exceeded ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight: exceeded ? FontWeight.w500 : FontWeight.normal,
                   ),
                 ),
               ],

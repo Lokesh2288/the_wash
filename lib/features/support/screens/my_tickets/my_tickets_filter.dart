@@ -98,7 +98,7 @@ class _FilterChip extends StatelessWidget {
                 style: SupportTextStyles.caption.copyWith(
                   fontSize: 12.5,
                   color: selected ? Colors.white : SupportColors.textPrimary,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  fontWeight: selected ? FontWeight.w500 : FontWeight.w500,
                 ),
               ),
               if (count != null) ...[
@@ -118,7 +118,7 @@ class _FilterChip extends StatelessWidget {
                     count.toString(),
                     style: SupportTextStyles.caption.copyWith(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: selected ? Colors.white : color,
                     ),
                   ),

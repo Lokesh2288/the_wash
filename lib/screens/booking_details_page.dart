@@ -388,7 +388,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
         title: const Text("Bookings Details",
           style: TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: Color(0xFF1F2937),
             letterSpacing: -0.4,
           ),
@@ -553,25 +553,26 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
           final double subtotalAfterPackageDiscount =
           (subtotal - packageDiscount).clamp(0.0, double.infinity).toDouble();
           final double taxableBase =
-              (subtotalAfterPackageDiscount - discount)
-                  .clamp(0.0, double.infinity)
-                  .toDouble();
+          (subtotalAfterPackageDiscount - discount)
+              .clamp(0.0, double.infinity)
+              .toDouble();
 
           // Prefer the tax configuration captured when this booking was made.
           // This prevents later admin tax changes from altering old bookings.
           final Map<String, dynamic> savedTaxSettings =
-              data['taxSettingsSnapshot'] is Map
-                  ? Map<String, dynamic>.from(data['taxSettingsSnapshot'])
-                  : <String, dynamic>{};
+          data['taxSettingsSnapshot'] is Map
+              ? Map<String, dynamic>.from(data['taxSettingsSnapshot'])
+              : <String, dynamic>{};
           final bool hasSavedTaxSnapshot = savedTaxSettings.isNotEmpty ||
-              data.containsKey('gstPercentage') || data.containsKey('taxEnabled');
+              data.containsKey('gstPercentage') ||
+              data.containsKey('taxEnabled');
           final Map<String, dynamic> effectiveTaxSettings = hasSavedTaxSnapshot
               ? savedTaxSettings
               : <String, dynamic>{
-                  'taxEnabled': data['taxEnabled'] ?? true,
-                  'gstPercent': data['gstPercentage'] ?? 18,
-                  'pricesIncludeTax': data['pricesIncludeTax'] ?? false,
-                };
+            'taxEnabled': data['taxEnabled'] ?? true,
+            'gstPercent': data['gstPercentage'] ?? 18,
+            'pricesIncludeTax': data['pricesIncludeTax'] ?? false,
+          };
           final taxCalculation = TaxCalculator.calculate(
             amount: taxableBase,
             settings: effectiveTaxSettings,
@@ -771,7 +772,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                             style: const TextStyle(
                                               color: Colors.black,
                                               fontSize: 18,
-                                              fontWeight: FontWeight.w600,
+                                              fontWeight: FontWeight.w500,
                                             ),
                                           ),
                                         ),
@@ -926,7 +927,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                         "Service OTP",
                                         style: TextStyle(
                                           fontSize: 16,
-                                          fontWeight: FontWeight.w600,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
 
@@ -1021,7 +1022,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                           color:
                                           data["reminderEnabled"] == true
                                               ? const Color(0xFF22C55E)
-                                              : const Color(0xFFFF8A00),
+                                              : const Color(0xFFFF5E00),
 
                                           size: 28,
                                         ),
@@ -1099,7 +1100,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                                         0xFF22C55E,
                                                       )
                                                           : const Color(
-                                                        0xFFFF8A00,
+                                                        0xFFFF5E00,
                                                       ),
                                                     ),
                                                   ),
@@ -1177,7 +1178,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
 
                                                       side: const BorderSide(
                                                         color: Color(
-                                                            0xFFFF8A00),
+                                                            0xFFFF5E00),
                                                       ),
 
                                                       elevation: 0,
@@ -1229,7 +1230,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                                     icon: const Icon(
                                                       Icons
                                                           .notifications_active_rounded,
-                                                      color: Color(0xFFFF8A00),
+                                                      color: Color(0xFFFF5E00),
                                                       size: 18,
                                                     ),
 
@@ -1237,7 +1238,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                                       "Enable Reminder",
                                                       style: TextStyle(
                                                         color: Color(
-                                                            0xFFFF8A00),
+                                                            0xFFFF5E00),
                                                         fontWeight: FontWeight
                                                             .w700,
                                                         fontSize: 13,
@@ -1487,7 +1488,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   fontSize: 16,
-                                                  fontWeight: FontWeight.w700,
+                                                  fontWeight: FontWeight.w500,
                                                 ),
                                               ),
 
@@ -1604,7 +1605,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                       "Your Review & Ratings",
                                       style: TextStyle(
                                         fontSize: 18,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
 
@@ -1711,7 +1712,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                               "Service schedule & location",
                               style: TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
 
@@ -1763,7 +1764,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                               "Service details",
                               style: TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: Color(0xFF1F2937),
                               ),
                             ),
@@ -1853,7 +1854,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                           hasInstructions ? 'Edit' : 'Add'),
                                       style: TextButton.styleFrom(
                                         foregroundColor: const Color(
-                                            0xFFFF8A00),
+                                            0xFFFF5E00),
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 10,
                                           vertical: 6,
@@ -1923,7 +1924,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                 "Reschedule & Cancel",
                                 style: TextStyle(
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
 
@@ -1952,6 +1953,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                       widget.bookingId,
                                       (data['serviceDate'] as Timestamp)
                                           .toDate(),
+                                      (data['timeSlot'] ?? '').toString(),
                                       data['bookingDate'] as Timestamp?,
                                       data['status'] ?? '',
                                     );
@@ -1991,7 +1993,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                       "Offers for you",
                                       style: TextStyle(
                                         fontSize: 18,
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w500,
                                         color: Color(0xFF1F2937),
                                       ),
                                     ),
@@ -2279,7 +2281,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                   "Payment Summary",
                                   style: TextStyle(
                                     fontSize: 18,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
 
@@ -2305,7 +2307,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                             ? Colors.green
                                             : Colors.red,
                                         fontSize: 12,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ],
@@ -2369,11 +2371,18 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
 
                             if (taxCalculation.taxEnabled && gst > 0) ...[
                               if (taxCalculation.igstAmount > 0)
-                                _paymentRow("IGST (${taxCalculation.gstPercent.toStringAsFixed(0)}%)", taxCalculation.igstAmount)
-                              else ...[
-                                _paymentRow("CGST (${(taxCalculation.gstPercent / 2).toStringAsFixed(1)}%)", cgst),
-                                _paymentRow("SGST (${(taxCalculation.gstPercent / 2).toStringAsFixed(1)}%)", sgst),
-                              ],
+                                _paymentRow("IGST (${taxCalculation.gstPercent
+                                    .toStringAsFixed(0)}%)",
+                                    taxCalculation.igstAmount)
+                              else
+                                ...[
+                                  _paymentRow(
+                                      "CGST (${(taxCalculation.gstPercent / 2)
+                                          .toStringAsFixed(1)}%)", cgst),
+                                  _paymentRow(
+                                      "SGST (${(taxCalculation.gstPercent / 2)
+                                          .toStringAsFixed(1)}%)", sgst),
+                                ],
                             ],
 
                             const SizedBox(height: 10),
@@ -2435,7 +2444,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                     "Payment History",
                                     style: TextStyle(
                                       fontSize: 18,
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                   if (successfulTransactions.isNotEmpty) ...[
@@ -2525,7 +2534,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                                                       .toStringAsFixed(2)}",
                                                   style: const TextStyle(
                                                     fontSize: 16,
-                                                    fontWeight: FontWeight.w700,
+                                                    fontWeight: FontWeight.w500,
                                                   ),
                                                 ),
                                               ],
@@ -2774,7 +2783,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                           style: const TextStyle(
                             color: Color(0xFF287A4B),
                             fontSize: 12,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         TextSpan(
@@ -2822,7 +2831,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                       style: const TextStyle(
                         color: Color(0xFF6B7280),
                         fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 0.55,
                       ),
                     ),
@@ -2832,7 +2841,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                       style: const TextStyle(
                         color: Color(0xFF111827),
                         fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -2848,7 +2857,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                     buttonLabel,
                     style: const TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -2869,10 +2878,55 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
     );
   }
 
+  void _openServiceOtpSheet(Map<String, dynamic> data) {
+    final rawAgent = data['agentSnapshot'];
+    final agentMap = rawAgent is Map
+        ? Map<String, dynamic>.from(rawAgent)
+        : <String, dynamic>{};
+
+    final name = (agentMap['name'] ?? data['agentName'] ?? '').toString();
+    final photo = (agentMap['photo'] ??
+        agentMap['photoUrl'] ??
+        agentMap['profilePhoto'] ??
+        data['agentPhoto'] ??
+        '')
+        .toString();
+    final vehicleType =
+    (agentMap['vehicleType'] ?? data['vehicleType'] ?? '').toString();
+    final vehicleNumber =
+    (agentMap['vehicleNumber'] ?? data['vehicleNumber'] ?? '').toString();
+
+    final rawRating = agentMap['rating'] ?? data['agentRating'];
+    final rating = rawRating is num
+        ? rawRating.toDouble()
+        : double.tryParse(rawRating?.toString() ?? '') ?? 0.0;
+
+    final rawReviews = agentMap['totalReviews'] ?? data['agentTotalReviews'];
+    final totalReviews = rawReviews is num
+        ? rawReviews.toInt()
+        : int.tryParse(rawReviews?.toString() ?? '') ?? 0;
+
+    _otpSheetOpen = true;
+    ServiceOtpBottomSheet.show(
+      context,
+      otp: data["otp"]?.toString() ?? "",
+      agentName: name,
+      agentPhoto: photo,
+      vehicleType: vehicleType,
+      vehicleNumber: vehicleNumber,
+      rating: rating,
+      totalReviews: totalReviews,
+      serviceName: data["serviceName"]?.toString(),
+    ).then((_) {
+      _otpSheetOpen = false;
+    });
+  }
+
   /// ================= CANCEL BOTTOM SHEET =================
   void _showCancelBottomSheet(BuildContext context,
       String bookingId,
       DateTime serviceDate,
+      String timeSlot,
       Timestamp? bookingDate,
       String status,) {
     CancelBookingBottomSheet.show(
@@ -2880,6 +2934,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
       bookingId: bookingId,
       serviceDate: serviceDate,
       bookingDate: bookingDate,
+      timeSlot: timeSlot,
       status: status,
       onCancel: _cancelBooking,
     );
@@ -3029,7 +3084,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                   key: ValueKey(isApplied),
                   style: TextStyle(
                     color: isApplied ? Colors.green : Colors.black,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     fontSize: 12,
                   ),
                 ),
@@ -3068,7 +3123,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
       case "in_progress":
         text = "Service In Progress";
         icon = Icons.cleaning_services;
-        color = const Color(0xFFFF8A00);
+        color = const Color(0xFFFF5E00);
         break;
 
       case "payment_pending":
@@ -3114,7 +3169,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
             child: Text(
               text,
               style: TextStyle(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w500,
                 color: color,
                 fontSize: 15,
               ),
@@ -3136,7 +3191,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
         Container(
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            // color: const Color(0xFFFF8A00).withOpacity(0.1),
+            // color: const Color(0xFFFF5E00).withOpacity(0.1),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(
@@ -3181,10 +3236,10 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       margin: const EdgeInsets.only(right: 8, bottom: 8),
       decoration: BoxDecoration(
-        // color: const Color(0xFFFF8A00).withOpacity(0.08),
+        // color: const Color(0xFFFF5E00).withOpacity(0.08),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFFFF8A00),
+          color: const Color(0xFFFF5E00),
         ),
       ),
       child: Text(
@@ -3192,7 +3247,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
         style: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w500,
-          color: Color(0xFFFF8A00),
+          color: Color(0xFFFF5E00),
         ),
       ),
     );
@@ -3218,7 +3273,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
           Text(
             "₹${total.toStringAsFixed(0)}",
             style: const TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -3239,7 +3294,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
           style: TextStyle(
             fontSize: 15,
             fontWeight:
-            isBold ? FontWeight.w600 : FontWeight.w400,
+            isBold ? FontWeight.w500 : FontWeight.w400,
             color: textColor ??
                 (isBold ? Colors.black : Colors.black54),
           ),
@@ -3249,7 +3304,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
           style: TextStyle(
             fontSize: 15,
             fontWeight:
-            isBold ? FontWeight.w600 : FontWeight.w400,
+            isBold ? FontWeight.w500 : FontWeight.w400,
             color: textColor,
           ),
         ),
@@ -3279,7 +3334,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
           Text(
             "₹ ${total.toStringAsFixed(0)}",
             style: const TextStyle(
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -3353,7 +3408,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
                 title,
                 style: const TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: Color(0xFF374151),
                 ),
               ),
@@ -3397,7 +3452,7 @@ class _BookingDetailsPageState extends ConsumerState<BookingDetailsPage> {
               size: 16,
               color: isAddon
                   ? const Color(0xFF16A34A)
-                  : const Color(0xFFFF8A00),
+                  : const Color(0xFFFF5E00),
             ),
           ),
           const SizedBox(width: 10),
@@ -3765,12 +3820,14 @@ Future<String?> applyPromoToBooking({
 Future<void> _cancelBooking(BuildContext context,
     String bookingId,
     DateTime serviceDate,
+    String timeSlot,
     Timestamp? bookingDate,
     String status,
     String reason,) async {
   final result = await CancellationService.instance.cancelBooking(
     bookingId: bookingId,
     serviceDate: serviceDate,
+    timeSlot: timeSlot,
     reason: reason,
   );
   if (!context.mounted) return;
@@ -3821,7 +3878,7 @@ class BookingStepper extends StatelessWidget {
                       gradient: isCurrent
                           ? const LinearGradient(
                         colors: [
-                          Color(0xFFFF8A00),
+                          Color(0xFFFF5E00),
                           Color(0xFFFF5E00),
                         ],
                       )
@@ -3834,7 +3891,7 @@ class BookingStepper extends StatelessWidget {
                       boxShadow: isCurrent
                           ? [
                         BoxShadow(
-                          color: const Color(0xFFFF8A00).withOpacity(.35),
+                          color: const Color(0xFFFF5E00).withOpacity(.35),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         )
@@ -3875,7 +3932,7 @@ class BookingStepper extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: isFuture
                       ? Colors.grey
                       : Colors.black,

@@ -197,8 +197,8 @@ class _ModernCardState extends State<_ModernCard> {
                               widget.serviceStatus ?? "CONFIRMED",
                               style: const TextStyle(
                                 fontSize: 11,
-                                color: Color(0xFFFF8A00),
-                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFFF5E00),
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ),
@@ -210,7 +210,7 @@ class _ModernCardState extends State<_ModernCard> {
                             widget.serviceName,
                             style: const TextStyle(
                               fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
 
@@ -254,7 +254,7 @@ class _ModernCardState extends State<_ModernCard> {
                 const Row(
                   children: [
                     Icon(Icons.access_time,
-                        size: 16, color: Color(0xFFFF8A00)),
+                        size: 16, color: Color(0xFFFF5E00)),
                     SizedBox(width: 6),
                     Text(
                       "Starts in",
@@ -307,7 +307,7 @@ class _ModernCardState extends State<_ModernCard> {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFF8A00),
+                          backgroundColor: const Color(0xFFFF5E00),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(30)),
@@ -367,7 +367,7 @@ class _ModernCardState extends State<_ModernCard> {
         children: [
           Text(value,
               style:
-              const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
           Text(label,
               style:
               const TextStyle(fontSize: 10, color: Colors.grey)),

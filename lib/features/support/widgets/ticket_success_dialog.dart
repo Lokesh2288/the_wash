@@ -101,7 +101,7 @@ class TicketSuccessDialog extends StatelessWidget {
                     'TICKET NUMBER',
                     style: SupportTextStyles.caption.copyWith(
                       color: SupportColors.textSecondary,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: 0.8,
                     ),
                   ),

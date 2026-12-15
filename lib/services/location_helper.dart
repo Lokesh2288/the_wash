@@ -35,7 +35,7 @@ class LocationHelper {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF8A00).withOpacity(0.12),
+                    color: const Color(0xFFFF5E00).withOpacity(0.12),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -55,7 +55,7 @@ class LocationHelper {
                       .headlineSmall
                       ?.copyWith(
                     color: Colors.black87,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: -0.5,
                   ),
                   textAlign: TextAlign.center,
@@ -89,7 +89,7 @@ class LocationHelper {
                         child: const Text(
                           "Cancel",
                           style: TextStyle(color: Colors.black87,
-                              fontWeight: FontWeight.w600),
+                              fontWeight: FontWeight.w500),
                         ),
                       ),
                     ),
@@ -102,7 +102,7 @@ class LocationHelper {
                           // Applied your exact gradient colors here
                           gradient: const LinearGradient(
                             colors: [
-                              Color(0xFFFF8A00),
+                              Color(0xFFFF5E00),
                               Color(0xFFFF5E00),
                             ],
                             begin: Alignment.topLeft,
@@ -129,7 +129,7 @@ class LocationHelper {
                             "Settings",
                             style: TextStyle(
                               color: Colors.white,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),

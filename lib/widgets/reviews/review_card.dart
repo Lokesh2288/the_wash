@@ -16,7 +16,7 @@ class ReviewCard extends StatefulWidget {
 class _ReviewCardState extends State<ReviewCard> {
   bool _expanded = false;
 
-  static const Color _orange = Color(0xFFFF8A00);
+  static const Color _orange = Color(0xFFFF5E00);
   static const Color _navy = Color(0xFF252D3A);
   static const Color _borderGrey = Color(0xFFE5E7EB);
 
@@ -91,7 +91,7 @@ class _ReviewCardState extends State<ReviewCard> {
                             style: const TextStyle(
                               color: _navy,
                               fontSize: 14,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -125,7 +125,7 @@ class _ReviewCardState extends State<ReviewCard> {
                           style: TextStyle(
                             color: _navy.withOpacity(0.8),
                             fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         Container(
@@ -196,7 +196,7 @@ class _ReviewCardState extends State<ReviewCard> {
                           style: const TextStyle(
                             color: _orange,
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),

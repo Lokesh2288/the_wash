@@ -71,7 +71,7 @@ class _TicketInfoCardState extends State<TicketInfoCard> {
                         Text(
                           ticket.ticketNumber,
                           style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: Colors.black87,
                           ),
                         ),
@@ -148,7 +148,7 @@ class _TicketInfoCardState extends State<TicketInfoCard> {
             Text(
               ticket.subject,
               style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: Colors.black87,
                 fontSize: 16,
               ),
@@ -206,8 +206,8 @@ class _TicketInfoCardState extends State<TicketInfoCard> {
                           child: Text(
                             _expanded ? "Read less" : "Read more",
                             style: const TextStyle(
-                              color: Color(0xFFFF8A00),
-                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFFF5E00),
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -264,7 +264,7 @@ class _InfoTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: isPriority ? Colors.deepOrange : Colors.black87,
                   ),
                 ),
@@ -318,7 +318,7 @@ class _StatusBadge extends StatelessWidget {
         style: TextStyle(
           color: textColor,
           fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w500,
           letterSpacing: 0.5,
         ),
       ),

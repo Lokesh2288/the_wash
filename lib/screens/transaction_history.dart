@@ -138,7 +138,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: selectedFilter == options[i].$1
-                        ? FontWeight.w700
+                        ? FontWeight.w500
                         : FontWeight.w500,
                     color: selectedFilter == options[i].$1
                         ? _primaryOrange
@@ -237,7 +237,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
               : "Booking Transactions",
           style: const TextStyle(
             fontSize: 18,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: _inkDark,
             letterSpacing: -0.2,
           ),
@@ -487,7 +487,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                               style: TextStyle(
                                 color: _inkDark,
                                 fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                             SizedBox(height: 4),
@@ -527,7 +527,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                               "Load more",
                               style: TextStyle(
                                 fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 decoration: TextDecoration.underline,
                                 decorationColor: _primaryOrange,
                               ),
@@ -596,7 +596,7 @@ class _TransactionHistoryPageState extends State<TransactionHistoryPage> {
                               monthHeader,
                               style: const TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: _inkDark,
                               ),
                             ),
@@ -671,7 +671,7 @@ class _DateFilterChip extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: selected ? Colors.white : _inkDark,
             ),
           ),
@@ -757,7 +757,7 @@ class _CustomDateRangeBottomSheetState
             "Select Custom Date Range",
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: _inkDark,
             ),
           ),
@@ -780,7 +780,7 @@ class _CustomDateRangeBottomSheetState
                   _selectedRange!.end)}",
               style: const TextStyle(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: _inkDark,
               ),
             ),
@@ -831,7 +831,7 @@ class _CustomDateRangeBottomSheetState
                 style: TextStyle(
                   fontSize: 15.5,
                   color: Colors.white,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.2,
                 ),
               ),

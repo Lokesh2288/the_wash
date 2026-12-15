@@ -103,7 +103,7 @@ class _ServiceReminderBottomSheetState
                         widget.isEdit ? "Manage Reminder" : "Service Reminder",
                         style: const TextStyle(
                           fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                           letterSpacing: -0.4,
                           color: _inkPrimary,
                         ),
@@ -192,7 +192,7 @@ class _ServiceReminderBottomSheetState
                                     : "Automated Service Alerts",
                                 style: const TextStyle(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   color: _inkPrimary,
                                 ),
                               ),
@@ -246,7 +246,7 @@ class _ServiceReminderBottomSheetState
                         "Reminder Frequency",
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: _inkPrimary,
                         ),
                       ),
@@ -307,8 +307,8 @@ class _ServiceReminderBottomSheetState
                                         ? _primaryOrange
                                         : _inkPrimary,
                                     fontWeight: isCustom
-                                        ? FontWeight.w700
-                                        : FontWeight.w600,
+                                        ? FontWeight.w500
+                                        : FontWeight.w500,
                                   ),
                                 ),
                               ],
@@ -347,7 +347,7 @@ class _ServiceReminderBottomSheetState
                                         "CUSTOM CYCLE",
                                         style: TextStyle(
                                           fontSize: 10,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w500,
                                           letterSpacing: 0.5,
                                           color: _inkSecondary,
                                         ),
@@ -359,7 +359,7 @@ class _ServiceReminderBottomSheetState
                                             : "Every $selectedMonths Months",
                                         style: const TextStyle(
                                           fontSize: 15,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w500,
                                           color: _inkPrimary,
                                         ),
                                       ),
@@ -394,7 +394,7 @@ class _ServiceReminderBottomSheetState
                                           textAlign: TextAlign.center,
                                           style: const TextStyle(
                                             fontSize: 14,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w500,
                                             color: _primaryOrange,
                                           ),
                                         ),
@@ -452,7 +452,7 @@ class _ServiceReminderBottomSheetState
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
                                             fontSize: 11.5,
-                                            fontWeight: FontWeight.w700,
+                                            fontWeight: FontWeight.w500,
                                             color: active
                                                 ? Colors.white
                                                 : _inkPrimary,
@@ -511,7 +511,7 @@ class _ServiceReminderBottomSheetState
                                 "NEXT SCHEDULED DATE",
                                 style: TextStyle(
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   letterSpacing: 0.5,
                                   color: isEnabled
                                       ? _primaryOrange
@@ -526,7 +526,7 @@ class _ServiceReminderBottomSheetState
                                     : "Schedule Paused",
                                 style: const TextStyle(
                                   fontSize: 15,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w500,
                                   color: _inkPrimary,
                                   letterSpacing: -0.2,
                                 ),
@@ -555,7 +555,7 @@ class _ServiceReminderBottomSheetState
                                 : "OFF",
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color:
                               isEnabled ? _primaryOrange : _inkSecondary,
                             ),
@@ -623,7 +623,7 @@ class _ServiceReminderBottomSheetState
                       style: const TextStyle(
                         fontSize: 15.5,
                         color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 0.1,
                       ),
                     ),
@@ -691,7 +691,7 @@ class _ServiceReminderBottomSheetState
                 "$months",
                 style: TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                   color: isSelected ? _primaryOrange : _inkPrimary,
                 ),
               ),
@@ -699,7 +699,7 @@ class _ServiceReminderBottomSheetState
                 months == 1 ? "Month" : "Months",
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: isSelected ? _primaryOrange : _inkSecondary,
                 ),
               ),

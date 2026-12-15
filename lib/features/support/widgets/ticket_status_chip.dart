@@ -47,7 +47,7 @@ class TicketStatusChip extends StatelessWidget {
             style: TextStyle(
               color: config.color,
               fontSize: compact ? 11 : 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],

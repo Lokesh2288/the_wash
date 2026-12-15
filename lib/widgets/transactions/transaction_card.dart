@@ -282,7 +282,7 @@ class TransactionCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 15,
                           color: _inkDark,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           height: 1.25,
                         ),
                       ),
@@ -312,7 +312,7 @@ class TransactionCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         color: _inkDark,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     if (statusText.isNotEmpty) ...[
@@ -321,7 +321,7 @@ class TransactionCard extends StatelessWidget {
                         statusText,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: _statusColor(statusText),
                           height: 1.15,
                         ),
@@ -346,7 +346,7 @@ class TransactionCard extends StatelessWidget {
                           "Autopay",
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: Color(0xFFB45309),
                             height: 1.1,
                           ),

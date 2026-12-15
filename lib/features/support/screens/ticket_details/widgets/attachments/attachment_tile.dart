@@ -58,7 +58,7 @@ class AttachmentTile extends StatelessWidget {
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(
                       fontWeight:
-                      FontWeight.w600,
+                      FontWeight.w500,
                     ),
                   ),
 

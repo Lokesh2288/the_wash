@@ -8,28 +8,19 @@ allprojects {
     }
 }
 
+// Preserve Flutter plugin evaluation order.
 subprojects {
-    // Ensure correct evaluation order for Flutter plugins
     if (project.name != "app") {
         try {
             project.evaluationDependsOn(":app")
-        } catch (e: Exception) {
-            // Already evaluated or in progress
+        } catch (_: Exception) {
+            // Ignore if already evaluated or evaluation is in progress.
         }
     }
 }
 
+// Use Java 17 compatibility for Kotlin compilation.
 subprojects {
-    project.configurations.all {
-        resolutionStrategy.eachDependency {
-            if (requested.group == "org.jetbrains.kotlin") {
-                useVersion("2.1.0")
-            }
-        }
-    }
-    
-    project.extensions.extraProperties.set("kotlin_version", "2.1.0")
-
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
@@ -37,6 +28,7 @@ subprojects {
     }
 }
 
+// Clean build directory.
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

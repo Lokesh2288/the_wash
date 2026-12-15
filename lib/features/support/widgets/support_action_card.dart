@@ -69,7 +69,7 @@ class _SupportActionCardState extends State<SupportActionCard>
 
   @override
   Widget build(BuildContext context) {
-    final orange = const Color(0xFFFF8A00);
+    final orange = const Color(0xFFFF5E00);
 
     return ScaleTransition(
       scale: _controller,
@@ -110,7 +110,7 @@ class _SupportActionCardState extends State<SupportActionCard>
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -144,7 +144,7 @@ class _SupportActionCardState extends State<SupportActionCard>
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
 
@@ -176,7 +176,7 @@ class _SupportActionCardState extends State<SupportActionCard>
                             "Coming Soon",
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),

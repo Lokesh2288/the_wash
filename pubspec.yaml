@@ -95,6 +95,8 @@ dependencies:
   url_launcher: ^6.3.2
 
   number_to_words_english: ^2.0.2
+  material_ui: ^1.14.0
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -133,11 +135,12 @@ flutter:
     - assets/images/
     - assets/images/icons/
     - assets/animations/
+    - assets/sounds/
 
 flutter_launcher_icons:
   android: true
-  ios: false
-  image_path: assets/logo.png
+  ios: true
+  image_path: assets/launcher_icon.png
 
 flutter_native_splash:
   color: "#F5F5F5"

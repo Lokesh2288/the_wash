@@ -39,7 +39,7 @@ class SupportUpdatesCard extends StatelessWidget {
                 Text(
                   "Support Updates",
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Colors.black87,
                     fontSize: 18,
                   ),
@@ -67,7 +67,7 @@ class SupportUpdatesCard extends StatelessWidget {
                         "Live Tracker",
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: Color(0xFFFF5E00),
                         ),
                       ),
@@ -193,7 +193,7 @@ class _UpdateTile extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       fontSize: 14,
                       color: Colors.black87,
                     ),

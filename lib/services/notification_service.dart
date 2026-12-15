@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../core/services/maintenance_mode_controller.dart';
 import '../main.dart';
 import '../screens/service_detail_page.dart';
 import '../screens/booking_details_page.dart';
@@ -20,10 +21,10 @@ class NotificationService {
 
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
-      FlutterLocalNotificationsPlugin();
+  FlutterLocalNotificationsPlugin();
 
   static const AndroidNotificationChannel _bookingChannel =
-      AndroidNotificationChannel(
+  AndroidNotificationChannel(
     'booking_updates_sound_v1',
     'Booking Updates',
     description: 'Custom sound for booking status updates.',
@@ -32,8 +33,18 @@ class NotificationService {
     sound: RawResourceAndroidNotificationSound('notification_sound'),
   );
 
+  static const AndroidNotificationChannel _serviceReminderChannel =
+  AndroidNotificationChannel(
+    'service_reminders_sound_v1',
+    'Service Reminders',
+    description: 'Custom sound for recurring service reminders.',
+    importance: Importance.high,
+    playSound: true,
+    sound: RawResourceAndroidNotificationSound('notification_sound'),
+  );
+
   static const AndroidNotificationChannel _reminderChannel =
-      AndroidNotificationChannel(
+  AndroidNotificationChannel(
     'high_importance_channel',
     'High Importance Notifications',
     description: 'Used for service reminders and other notifications.',
@@ -46,7 +57,7 @@ class NotificationService {
     if (_initialized) return;
 
     const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    AndroidInitializationSettings('@mipmap/ic_launcher');
 
     const darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
@@ -61,13 +72,14 @@ class NotificationService {
 
     await _localNotifications.initialize(
       initializationSettings,
-      onDidReceiveNotificationResponse: _processNotificationResponse,
+      onDidReceiveNotificationResponse: (response) {
+        _processNotificationResponse(response);
+      },
     );
 
     // Handle a local-notification tap that launched the app from terminated.
-    // The callback is deferred until Flutter has produced its first frame.
     final launchDetails =
-        await _localNotifications.getNotificationAppLaunchDetails();
+    await _localNotifications.getNotificationAppLaunchDetails();
 
     if (launchDetails?.didNotificationLaunchApp == true) {
       final response = launchDetails?.notificationResponse;
@@ -80,9 +92,12 @@ class NotificationService {
 
     final androidPlugin = _localNotifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+        AndroidFlutterLocalNotificationsPlugin>();
 
     await androidPlugin?.createNotificationChannel(_bookingChannel);
+    await androidPlugin?.createNotificationChannel(
+      _serviceReminderChannel,
+    );
     await androidPlugin?.createNotificationChannel(_reminderChannel);
 
     final permission = await _messaging.requestPermission(
@@ -99,27 +114,37 @@ class NotificationService {
     if (Platform.isAndroid) {
       try {
         await androidPlugin?.requestNotificationsPermission();
-      } catch (e) {
-        debugPrint('Android local notification permission request: $e');
+      } catch (error) {
+        debugPrint(
+          'Android local notification permission request: $error',
+        );
       }
     }
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       debugPrint(
         'FCM foreground message: '
-        '${message.notification?.title ?? message.data['title']}',
+            '${message.notification?.title ?? message.data['title']}',
       );
+      // Notifications may still be displayed during maintenance. Only
+      // navigation after a tap is blocked.
       await showLocalNotification(message);
     });
 
-    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      _handleData(message.data);
-    });
+    FirebaseMessaging.onMessageOpenedApp.listen(
+          (RemoteMessage message) async {
+        await _handleData(
+          Map<String, dynamic>.from(message.data),
+        );
+      },
+    );
 
     final initialMessage = await _messaging.getInitialMessage();
     if (initialMessage != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _handleData(initialMessage.data);
+        _handleData(
+          Map<String, dynamic>.from(initialMessage.data),
+        );
       });
     }
 
@@ -132,7 +157,8 @@ class NotificationService {
     await saveUserToken();
   }
 
-  void _processNotificationResponse(NotificationResponse response) {
+  Future<void> _processNotificationResponse(
+      NotificationResponse response,) async {
     final payload = response.payload;
     if (payload == null || payload.isEmpty) return;
 
@@ -142,13 +168,21 @@ class NotificationService {
 
       final data = Map<String, dynamic>.from(decoded);
 
-      if (response.actionId == 'campaign_action') {
-        _handleCampaignAction(data);
-      } else {
-        _handleData(data);
+      if (await MaintenanceModeController.instance
+          .shouldBlockNavigation()) {
+        debugPrint(
+          'Notification navigation blocked during maintenance.',
+        );
+        return;
       }
-    } catch (e, stackTrace) {
-      debugPrint('Invalid local notification payload: $e');
+
+      if (response.actionId == 'campaign_action') {
+        await _handleCampaignAction(data);
+      } else {
+        await _handleData(data);
+      }
+    } catch (error, stackTrace) {
+      debugPrint('Invalid local notification payload: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }
@@ -157,8 +191,7 @@ class NotificationService {
   /// This executes in a background isolate, separate from the UI isolate.
   @pragma('vm:entry-point')
   static Future<void> showCampaignFromBackground(
-    Map<String, dynamic> data,
-  ) async {
+      Map<String, dynamic> data,) async {
     final plugin = FlutterLocalNotificationsPlugin();
 
     const settings = InitializationSettings(
@@ -183,18 +216,23 @@ class NotificationService {
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
-      actions: buttonText.trim().isNotEmpty
+      actions: buttonText
+          .trim()
+          .isNotEmpty
           ? <AndroidNotificationAction>[
-              AndroidNotificationAction(
-                'campaign_action',
-                buttonText,
-                showsUserInterface: true,
-              ),
-            ]
+        AndroidNotificationAction(
+          'campaign_action',
+          buttonText,
+          showsUserInterface: true,
+        ),
+      ]
           : null,
     );
 
-    final id = DateTime.now().millisecondsSinceEpoch.remainder(2147483647);
+    final id = DateTime
+        .now()
+        .millisecondsSinceEpoch
+        .remainder(2147483647);
 
     await plugin.show(
       id,
@@ -219,8 +257,8 @@ class NotificationService {
         return;
       }
       await _saveToken(token);
-    } catch (e, stackTrace) {
-      debugPrint('Unable to get/save FCM token: $e');
+    } catch (error, stackTrace) {
+      debugPrint('Unable to get/save FCM token: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }
@@ -230,7 +268,7 @@ class NotificationService {
     if (user == null || token.isEmpty) return;
 
     final userRef =
-        FirebaseFirestore.instance.collection('users').doc(user.uid);
+    FirebaseFirestore.instance.collection('users').doc(user.uid);
     final tokenRef = userRef.collection('tokens').doc(token);
 
     try {
@@ -252,8 +290,8 @@ class NotificationService {
       );
 
       debugPrint('FCM token saved for user ${user.uid}.');
-    } catch (e, stackTrace) {
-      debugPrint('Firestore FCM token save failed: $e');
+    } catch (error, stackTrace) {
+      debugPrint('Firestore FCM token save failed: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }
@@ -266,34 +304,57 @@ class NotificationService {
     final body =
         message.notification?.body ?? data['body']?.toString() ?? '';
 
-    final isBookingUpdate = data['type']?.toString() == 'bookingUpdates';
+    final isBookingUpdate =
+        data['type']?.toString() == 'bookingUpdates';
+    final isServiceReminder =
+        data['type']?.toString() == 'serviceReminder';
     final isMarketingCampaign =
         data['type']?.toString() == 'marketingCampaign';
     final buttonText = data['buttonText']?.toString() ?? '';
 
-    final notificationId =
-        DateTime.now().millisecondsSinceEpoch.remainder(2147483647);
+    final notificationId = DateTime
+        .now()
+        .millisecondsSinceEpoch
+        .remainder(2147483647);
+
+    final channelId = isBookingUpdate
+        ? 'booking_updates_sound_v1'
+        : isServiceReminder
+        ? 'service_reminders_sound_v1'
+        : 'high_importance_channel';
+
+    final channelName = isBookingUpdate
+        ? 'Booking Updates'
+        : isServiceReminder
+        ? 'Service Reminders'
+        : 'High Importance Notifications';
 
     final androidDetails = AndroidNotificationDetails(
-      isBookingUpdate ? 'booking_updates_sound_v1' : 'high_importance_channel',
-      isBookingUpdate ? 'Booking Updates' : 'High Importance Notifications',
+      channelId,
+      channelName,
       channelDescription: isBookingUpdate
           ? 'Custom sound for booking status updates.'
+          : isServiceReminder
+          ? 'Custom sound for recurring service reminders.'
           : 'Used for service reminders and other notifications.',
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
-      sound: isBookingUpdate
-          ? const RawResourceAndroidNotificationSound('notification_sound')
+      sound: (isBookingUpdate || isServiceReminder)
+          ? const RawResourceAndroidNotificationSound(
+        'notification_sound',
+      )
           : null,
-      actions: isMarketingCampaign && buttonText.trim().isNotEmpty
+      actions: isMarketingCampaign && buttonText
+          .trim()
+          .isNotEmpty
           ? <AndroidNotificationAction>[
-              AndroidNotificationAction(
-                'campaign_action',
-                buttonText,
-                showsUserInterface: true,
-              ),
-            ]
+        AndroidNotificationAction(
+          'campaign_action',
+          buttonText,
+          showsUserInterface: true,
+        ),
+      ]
           : null,
     );
 
@@ -301,7 +362,9 @@ class NotificationService {
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
-      sound: isBookingUpdate ? 'notification_sound.wav' : null,
+      sound: (isBookingUpdate || isServiceReminder)
+          ? 'notification_sound.wav'
+          : null,
     );
 
     await _localNotifications.show(
@@ -316,7 +379,15 @@ class NotificationService {
     );
   }
 
-  Future<void> _handleCampaignAction(Map<String, dynamic> data) async {
+  Future<void> _handleCampaignAction(Map<String, dynamic> data,) async {
+    if (await MaintenanceModeController.instance
+        .shouldBlockNavigation()) {
+      debugPrint(
+        'Campaign navigation blocked during maintenance.',
+      );
+      return;
+    }
+
     final action = data['action'];
     final actionMap = action is Map
         ? Map<String, dynamic>.from(action)
@@ -353,7 +424,8 @@ class NotificationService {
 
   Future<void> _openCampaignService(String targetId) async {
     try {
-      final services = FirebaseFirestore.instance.collection('services');
+      final services =
+      FirebaseFirestore.instance.collection('services');
 
       // targetId may be either a Firestore document ID or a service slug.
       DocumentSnapshot<Map<String, dynamic>>? serviceDoc;
@@ -381,7 +453,15 @@ class NotificationService {
       debugPrint('OPENING SERVICE DOCUMENT: $serviceId');
       debugPrint('SERVICE DATA: ${serviceDoc.data()}');
 
-      // Wait for the app's main MaterialApp navigator to be ready.
+      // The setting may have changed while the service document was loading.
+      if (await MaintenanceModeController.instance
+          .shouldBlockNavigation()) {
+        debugPrint(
+          'Campaign navigation cancelled: maintenance is active.',
+        );
+        return;
+      }
+
       NavigatorState? navigator;
       for (var i = 0; i < 40; i++) {
         navigator = navigatorKey.currentState;
@@ -391,7 +471,18 @@ class NotificationService {
 
       navigator = navigatorKey.currentState;
       if (navigator == null || !navigator.mounted) {
-        debugPrint('CAMPAIGN NAVIGATION FAILED: Navigator is unavailable.');
+        debugPrint(
+          'CAMPAIGN NAVIGATION FAILED: Navigator is unavailable.',
+        );
+        return;
+      }
+
+      // Final guard immediately before pushing a route.
+      if (await MaintenanceModeController.instance
+          .shouldBlockNavigation()) {
+        debugPrint(
+          'Campaign navigation cancelled before route push.',
+        );
         return;
       }
 
@@ -400,19 +491,27 @@ class NotificationService {
           builder: (_) => ServiceDetailPage(serviceId: serviceId),
         ),
       );
-    } catch (e, stackTrace) {
-      debugPrint('CAMPAIGN SERVICE NAVIGATION ERROR: $e');
+    } catch (error, stackTrace) {
+      debugPrint('CAMPAIGN SERVICE NAVIGATION ERROR: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }
 
-  void _handleData(Map<String, dynamic> data) {
+  Future<void> _handleData(Map<String, dynamic> data) async {
+    if (await MaintenanceModeController.instance
+        .shouldBlockNavigation()) {
+      debugPrint(
+        'Notification navigation blocked during maintenance.',
+      );
+      return;
+    }
+
     final type = data['type']?.toString();
 
     debugPrint('NOTIFICATION OPENED: $data');
 
     if (type == 'marketingCampaign') {
-      _handleCampaignAction(data);
+      await _handleCampaignAction(data);
       return;
     }
 

@@ -307,7 +307,7 @@ class _BookingStatusCardState extends State<BookingStatusCard> {
                               size: 15,
                               color: remaining.inSeconds <= 0
                                   ? Colors.grey.shade700
-                                  : const Color(0xFFFF8A00),
+                                  : const Color(0xFFFF5E00),
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -315,9 +315,9 @@ class _BookingStatusCardState extends State<BookingStatusCard> {
                               style: TextStyle(
                                 color: remaining.inSeconds <= 0
                                     ? Colors.grey.shade800
-                                    : const Color(0xFFFF8A00),
+                                    : const Color(0xFFFF5E00),
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -380,7 +380,7 @@ class _BookingStatusCardState extends State<BookingStatusCard> {
                       builder: (context, constraints) {
                         final stepWidth = constraints.maxWidth / steps.length;
                         final passedColor = Colors.grey.shade800;
-                        final currentColor = const Color(0xFFFF8A00);
+                        final currentColor = const Color(0xFFFF5E00);
                         final completedColor = Colors.green.shade600;
                         final inactiveColor = Colors.grey.shade300;
                         final isBookingCompleted = widget.status == "completed";
@@ -469,7 +469,7 @@ class _BookingStatusCardState extends State<BookingStatusCard> {
                                               ? passedColor
                                               : Colors.grey.shade500,
                                           fontWeight: isActive
-                                              ? FontWeight.w600
+                                              ? FontWeight.w500
                                               : FontWeight.w400,
                                         ),
                                       ),
@@ -494,7 +494,7 @@ class _BookingStatusCardState extends State<BookingStatusCard> {
                     child: Center(
                       child: TextButton.icon(
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFFFF8A00),
+                          foregroundColor: const Color(0xFFFF5E00),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
@@ -534,7 +534,7 @@ class _BookingStatusCardState extends State<BookingStatusCard> {
                           "Track Live Location",
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -567,8 +567,8 @@ class _BookingStatusCardState extends State<BookingStatusCard> {
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(
-                                    color: Color(0xFFFF8A00), width: 1.5),
-                                foregroundColor: const Color(0xFFFF8A00),
+                                    color: Color(0xFFFF5E00), width: 1.5),
+                                foregroundColor: const Color(0xFFFF5E00),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -589,7 +589,7 @@ class _BookingStatusCardState extends State<BookingStatusCard> {
                                 "Rate & Review Experience",
                                 style: TextStyle(
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),

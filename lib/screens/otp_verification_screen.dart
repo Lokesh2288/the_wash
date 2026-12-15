@@ -431,7 +431,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                     "Enter verification code",
                     style: TextStyle(
                       fontSize: 28,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       height: 1.2,
                       letterSpacing: -0.3,
                       color: Color(0xFF2E2E2E),
@@ -507,7 +507,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFFFF8A00),
+                                    Color(0xFFFF5E00),
                                     Color(0xFFFF5E00),
                                   ],
                                 ),
@@ -523,7 +523,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen>
                                   "Verify Code",
                                   style: TextStyle(
                                     fontSize: 18,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     letterSpacing: -0.3,
                                     color: Colors.white,
                                   ),

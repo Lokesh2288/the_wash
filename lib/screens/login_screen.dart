@@ -105,7 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     "Welcome to\nThe Wash Family!",
                     style: TextStyle(
                       fontSize: 30,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       height: 1.2,
                       letterSpacing: -0.3,
                       color: Color(0xFF2E2E2E),
@@ -233,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFFFF8A00),
+                                    Color(0xFFFF5E00),
                                     Color(0xFFFF5E00),
                                   ],
                                 ),
@@ -250,7 +250,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   "Continue to verify",
                                   style: TextStyle(
                                     fontSize: 18,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     letterSpacing: -0.3,
                                     color: Colors.white,
                                   ),

@@ -321,7 +321,7 @@ class _MyTicketsScreenState extends ConsumerState<MyTicketsScreen> {
                                 style: SupportTextStyles.subtitle.copyWith(
                                   fontSize: 14,
                                   color: SupportColors.primary,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),

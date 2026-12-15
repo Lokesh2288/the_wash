@@ -84,7 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const SizedBox(height: 200,
                       child: Center(child: CircularProgressIndicator(
-                          color: Color(0xFFFF8A00))));
+                          color: Color(0xFFFF5E00))));
                 }
 
                 final userData = snapshot.data;
@@ -204,7 +204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: const Color(0xFFFF8A00).withOpacity(0.1),
+            backgroundColor: const Color(0xFFFF5E00).withOpacity(0.1),
             backgroundImage:
             profileImage != null && profileImage.isNotEmpty
                 ? NetworkImage(profileImage)
@@ -215,8 +215,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               name.isNotEmpty ? name[0].toUpperCase() : "U",
               style: const TextStyle(
                 fontSize: 24,
-                color: Color(0xFFFF8A00),
-                fontWeight: FontWeight.bold,
+                color: Color(0xFFFF5E00),
+                fontWeight: FontWeight.w500,
               ),
             )
                 : null,
@@ -229,15 +229,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Text(
                   name,
                   style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 Text(
                   email,
                   style: TextStyle(
                     color: Colors.grey.shade500,
-                    fontSize: 14,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
               ],
@@ -283,10 +284,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Text(
                     "Refer & Earn",
+
                     style: TextStyle(
                       color: Colors.grey.shade900,
                       fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -315,8 +317,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       "$count",
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFFF8A00),
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFFFF5E00),
                       ),
                     ),
                     const Text(
@@ -345,7 +347,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
             child: DottedBorder(
-              color: Colors.orange.shade200,
+              color: Color(0xFFFF5E00),
               strokeWidth: 2,
               dashPattern: const [8, 4],
               borderType: BorderType.RRect,
@@ -366,7 +368,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             "YOUR REFERRAL CODE",
                             style: TextStyle(
                               fontSize: 10,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w500,
                               letterSpacing: 1.2,
                               color: Colors.grey.shade500,
                             ),
@@ -379,7 +381,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 1.5,
-                              color: Color(0xFFFF8A00),
+                              color: Color(0xFFFF5E00),
                             ),
                           ),
                         ],
@@ -400,7 +402,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       label: const Text("COPY"),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFFFF3E0),
-                        foregroundColor: const Color(0xFFFF8A00),
+                        foregroundColor: const Color(0xFFFF5E00),
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 12),
@@ -422,7 +424,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 12),
       child: Text(title.toUpperCase(), style: TextStyle(fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           color: Colors.grey.shade500,
           letterSpacing: 1.2)),
     );
@@ -502,7 +504,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const SizedBox(height: 15),
                           const Text("We’ll miss being of service!",
                               style: TextStyle(
-                                  fontSize: 20, fontWeight: FontWeight.w600)),
+                                  fontSize: 20, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 8),
                           const Text("Are You Sure You Want\n to Logout ?",
                               textAlign: TextAlign.center,
@@ -518,7 +520,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(30),
                                       border: Border.all(
-                                          color: const Color(0xFFFF8A00),
+                                          color: const Color(0xFFFF5E00),
                                           width: 1.5)),
                                   child: TextButton(
                                     onPressed: () =>
@@ -526,8 +528,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                             context, rootNavigator: true).pop(),
                                     child: const Text("Stay Logged In",
                                         style: TextStyle(fontSize: 15,
-                                            color: Color(0xFFFF8A00),
-                                            fontWeight: FontWeight.w600)),
+                                            color: Color(0xFFFF5E00),
+                                            fontWeight: FontWeight.w500)),
                                   ),
                                 ),
                               ),
@@ -562,14 +564,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(30),
                                         gradient: const LinearGradient(colors: [
-                                          Color(0xFFFF8A00),
+                                          Color(0xFFFF5E00),
                                           Color(0xFFFF5E00)
                                         ]),
                                       ),
                                       child: const Center(child: Text(
                                           "Yes, Logout", style: TextStyle(
                                           fontSize: 15,
-                                          fontWeight: FontWeight.w600,
+                                          fontWeight: FontWeight.w500,
                                           color: Colors.white))),
                                     ),
                                   ),
@@ -617,7 +619,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               color: Colors.red),
                           const SizedBox(height: 20),
                           const Text("Delete Account?", style: TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.bold)),
+                              fontSize: 22, fontWeight: FontWeight.w500)),
                           const SizedBox(height: 12),
                           const Text(
                               "This action is permanent and cannot be undone.",
@@ -673,7 +675,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 child: const Center(child: Text(
                                     "Delete Permanently", style: TextStyle(
                                     fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     color: Colors.white))),
                               ),
                             ),
@@ -714,7 +716,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(title, style: const TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.bold)),
+                        fontSize: 20, fontWeight: FontWeight.w500)),
                     const SizedBox(height: 10),
                     Text(subtitle, textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.grey)),
@@ -732,7 +734,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: isDangerous
                                   ? Colors.red
-                                  : const Color(0xFFFF8A00),
+                                  : const Color(0xFFFF5E00),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12)),
                               elevation: 0,

@@ -46,7 +46,7 @@ class BannerButton extends StatelessWidget {
                 text.toUpperCase(),
                 style: TextStyle(
                   color: textColor,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   fontSize: 13,
                   letterSpacing: .5,
                 ),

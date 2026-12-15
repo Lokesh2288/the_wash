@@ -36,7 +36,7 @@ class SettingToggleTile extends StatelessWidget {
         title: Text(
           title,
           style: const TextStyle(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             fontSize: 15,
           ),
         ),
@@ -54,7 +54,7 @@ class SettingToggleTile extends StatelessWidget {
 
         value: value,
 
-        activeColor: Color(0xFFFF8A00),
+        activeColor: Color(0xFFFF5E00),
 
         onChanged: onChanged,
       ),

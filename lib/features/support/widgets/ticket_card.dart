@@ -69,7 +69,7 @@ class TicketCard extends StatelessWidget {
                             '#${ticket.ticketNumber}',
                             style: SupportTextStyles.caption.copyWith(
                               color: SupportColors.primary,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
@@ -158,7 +158,7 @@ class TicketCard extends StatelessWidget {
                               ticket.bookingNumber!,
                               style: SupportTextStyles.caption.copyWith(
                                 color: SupportColors.textPrimary,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],

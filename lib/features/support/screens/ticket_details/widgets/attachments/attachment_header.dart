@@ -25,7 +25,7 @@ class AttachmentHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const orange = Color(0xFFFF8A00);
+    const orange = Color(0xFFFF5E00);
 
     return Row(
       children: [
@@ -37,7 +37,7 @@ class AttachmentHeader extends StatelessWidget {
                 "Attachments",
                 style: TextStyle(
                   fontSize: 18,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: Colors.black87,
                 ),
               ),
@@ -76,7 +76,7 @@ class AttachmentHeader extends StatelessWidget {
                     "Add File",
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: Color(0xFFFF5E00),
                     ),
                   ),

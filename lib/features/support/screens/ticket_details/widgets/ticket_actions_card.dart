@@ -45,7 +45,7 @@ class TicketActionsCard extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [
-              Color(0xFFFF8A00),
+              Color(0xFFFF5E00),
               Color(0xFFFF5E00),
             ],
             begin: Alignment.topLeft,
@@ -84,7 +84,7 @@ class TicketActionsCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 16,
                   color: Colors.white,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.2,
                 ),
               ),
